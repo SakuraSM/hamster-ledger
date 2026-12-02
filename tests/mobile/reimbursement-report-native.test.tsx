@@ -24,11 +24,37 @@ import { useLedger } from "../../packages/ledger-react/src/useLedger";
 import { ReportsScreen } from "../../apps/mobile/src/screens/ReportsScreen";
 import { EntryEditor } from "../../apps/mobile/src/screens/EntryEditor";
 const { client } = vi.hoisted(() => ({ client: { request: vi.fn() } }));
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("react-native", () => ({
   StyleSheet: { create: <T,>(styles: T) => styles, hairlineWidth: 1 },
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ScrollView: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+  }) => (
+    <button aria-label={accessibilityLabel} onClick={onPress}>
+      {children}
+    </button>
+  ),
 }));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({
+    dark: false,
+    colors: {
+      primary: "#65476c",
+      surface: "#fff",
+      onSurface: "#1b1612",
+      surfaceVariant: "#eee",
+      outlineVariant: "#ccc",
+      onSurfaceVariant: "#555",
+    },
+  }),
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
     children,
@@ -51,16 +77,19 @@ vi.mock("react-native-paper", () => ({
   ),
   TextInput: ({
     label,
+    accessibilityLabel,
     value,
     onChangeText,
   }: {
-    label: string;
+    label?: string;
+    accessibilityLabel?: string;
     value: string;
     onChangeText: (value: string) => void;
   }) => (
     <label>
-      {label}
+      {label ?? accessibilityLabel}
       <input
+        aria-label={accessibilityLabel ?? label}
         value={value}
         onChange={(event) => onChangeText(event.currentTarget.value)}
       />

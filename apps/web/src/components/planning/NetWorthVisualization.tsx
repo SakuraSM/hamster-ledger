@@ -12,6 +12,7 @@ import {
   formatChartTick,
   money,
   netWorthGapDescription,
+  niceChartTicks,
 } from "@hamster-ledger/core";
 
 const MINOR_PER_YUAN = 100;
@@ -71,9 +72,10 @@ export function NetWorthVisualization({
     Math.max(Math.abs(minimum), Math.abs(maximum)) * FLAT_PADDING,
     MINIMUM_PADDING_YUAN,
   );
-  const domain = values.length
-    ? [minimum - padding, maximum + padding]
+  const ticks = values.length
+    ? niceChartTicks(minimum - padding, maximum + padding)
     : [0, 1];
+  const domain = [ticks[0], ticks[ticks.length - 1]];
   if (isHidden)
     return (
       <p className="empty-panel">金额已隐藏，{label}趋势与明细暂不展示。</p>
@@ -151,6 +153,7 @@ export function NetWorthVisualization({
               <YAxis
                 width={72}
                 domain={domain}
+                ticks={ticks}
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: "var(--muted)", fontSize: 11 }}

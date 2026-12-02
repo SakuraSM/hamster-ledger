@@ -33,6 +33,14 @@ import { WalletIcon } from "@phosphor-icons/react/dist/csr/Wallet";
 import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/csr/ArrowsLeftRight";
+import { PiggyBankIcon } from "@phosphor-icons/react/dist/csr/PiggyBank";
+import { SparkleIcon } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { CalendarCheckIcon } from "@phosphor-icons/react/dist/csr/CalendarCheck";
+import { UsersThreeIcon } from "@phosphor-icons/react/dist/csr/UsersThree";
+import { CloudArrowUpIcon } from "@phosphor-icons/react/dist/csr/CloudArrowUp";
+import { TagIcon } from "@phosphor-icons/react/dist/csr/Tag";
+import { LockIcon } from "@phosphor-icons/react/dist/csr/Lock";
+import { TrashIcon } from "@phosphor-icons/react/dist/csr/Trash";
 import type { Category, Source } from "@hamster-ledger/core";
 
 export const Icons = {
@@ -71,6 +79,14 @@ export const Icons = {
   Plus: PlusIcon,
   Edit: PencilSimpleIcon,
   Transfer: ArrowsLeftRightIcon,
+  Budget: PiggyBankIcon,
+  Sparkle: SparkleIcon,
+  Plan: CalendarCheckIcon,
+  Family: UsersThreeIcon,
+  Cloud: CloudArrowUpIcon,
+  Tag: TagIcon,
+  Lock: LockIcon,
+  Trash: TrashIcon,
 };
 interface CategoryIconProps {
   category: Category;

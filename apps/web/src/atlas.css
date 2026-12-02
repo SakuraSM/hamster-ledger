@@ -475,9 +475,22 @@
   }
   .atlas-map b {
     font-size: 20px;
+    line-height: 1.15;
   }
   .atlas-map span {
     font-size: 13px;
+    line-height: 1.2;
+  }
+  .atlas-map > div {
+    container-type: size;
+  }
+  @container (max-height: 56px) {
+    .atlas-map b {
+      font-size: 15px;
+    }
+    .atlas-map span {
+      font-size: 12px;
+    }
   }
   .atlas-map > div:after {
     content: "";

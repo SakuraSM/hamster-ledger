@@ -7,10 +7,14 @@ import { NetWorthReport } from "./NetWorthReport";
 import { ReportDistribution } from "./ReportDistribution";
 import { CashFlowChart } from "./CashFlowChart";
 import { ReportDateControls } from "../ui/ReportDateControls";
-import { DATE_KEY_LENGTH, MONTH_KEY_LENGTH } from "../constants";
+import {
+  DATE_KEY_LENGTH,
+  MIN_TOUCH_TARGET,
+  MONTH_KEY_LENGTH,
+} from "../constants";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
-import { Button, Text, SegmentedButtons } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { Button, Text, SegmentedButtons, useTheme } from "react-native-paper";
 import {
   reportGroups,
   addDays,
@@ -39,6 +43,7 @@ export const ReportsScreen = memo(function ReportsScreen({
   onReimburse,
   onBudget,
 }: ReportsScreenProps): React.JSX.Element {
+  const theme = useTheme();
   const [billView, setBillView] = useState(false);
   const isAmountHidden = Boolean(ledger.preferences?.hideAmounts);
   const amount = (value: number): string =>
@@ -89,21 +94,31 @@ export const ReportsScreen = memo(function ReportsScreen({
       >
         {billView ? "收支账单" : "花在了哪里"}
       </Text>
-      <Text>仅统计已确认收支，转账不计入。</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+      <Text style={{ color: theme.colors.onSurfaceVariant }}>
+        仅统计已确认收支，转账不计入。
+      </Text>
+      <View style={reportStyles.modes}>
         <Button
           mode={billView ? "text" : "contained-tonal"}
+          contentStyle={reportStyles.touch}
+          accessibilityState={{ selected: !billView }}
           onPress={() => setBillView(false)}
         >
           收支分析
         </Button>
         <Button
           mode={billView ? "contained-tonal" : "text"}
+          contentStyle={reportStyles.touch}
+          accessibilityState={{ selected: billView }}
           onPress={() => setBillView(true)}
         >
           收支账单
         </Button>
-        {onBudget && <Button onPress={onBudget}>预算管理</Button>}
+        {onBudget && (
+          <Button contentStyle={reportStyles.touch} onPress={onBudget}>
+            预算管理
+          </Button>
+        )}
       </View>
       <ReportDateControls
         today={localNow().slice(0, DATE_KEY_LENGTH)}
@@ -127,49 +142,103 @@ export const ReportsScreen = memo(function ReportsScreen({
         />
       ) : (
         <>
-          <Text>本期净支出</Text>
-          <AmountText
-            variant="displaySmall"
-            amount={totals.expense}
-            tone="expense"
-            isMuted={isAmountHidden}
+          <View
+            style={[
+              reportStyles.summaryCard,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
           >
-            {amount(totals.expense)}
-          </AmountText>
-          <Text variant="titleLarge">
-            收入{" "}
+            <Text
+              variant="labelMedium"
+              style={{ color: theme.colors.onSurfaceVariant }}
+            >
+              本期净支出
+            </Text>
             <AmountText
-              variant="titleLarge"
-              amount={totals.income}
-              tone="income"
+              variant="displaySmall"
+              amount={totals.expense}
+              tone="expense"
               isMuted={isAmountHidden}
             >
-              {amount(totals.income)}
-            </AmountText>{" "}
-            · 结余{" "}
-            <AmountText
-              variant="titleLarge"
-              amount={totals.net}
-              tone="neutral"
-              isMuted={isAmountHidden}
-            >
-              {amount(totals.net)}
+              {amount(totals.expense)}
             </AmountText>
-          </Text>
+            <View
+              style={[
+                reportStyles.summaryMetrics,
+                { borderTopColor: theme.colors.outlineVariant },
+              ]}
+            >
+              <View style={reportStyles.summaryMetric}>
+                <Text
+                  variant="labelMedium"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  收入
+                </Text>
+                <AmountText
+                  variant="titleLarge"
+                  amount={totals.income}
+                  tone="income"
+                  isMuted={isAmountHidden}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {amount(totals.income)}
+                </AmountText>
+              </View>
+              <View style={reportStyles.summaryMetric}>
+                <Text
+                  variant="labelMedium"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  结余
+                </Text>
+                <AmountText
+                  variant="titleLarge"
+                  amount={totals.net}
+                  tone="neutral"
+                  isMuted={isAmountHidden}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {amount(totals.net)}
+                </AmountText>
+              </View>
+            </View>
+          </View>
           <SegmentedButtons
             value={kind}
             onValueChange={(value) => setKind(value as "支出" | "收入")}
             buttons={[
-              { value: "支出", label: "支出" },
-              { value: "收入", label: "收入" },
+              {
+                value: "支出",
+                label: "支出",
+                labelStyle: reportStyles.segmentLabel,
+              },
+              {
+                value: "收入",
+                label: "收入",
+                labelStyle: reportStyles.segmentLabel,
+              },
             ]}
           />
           <SegmentedButtons
             value={dimension}
             onValueChange={(value) => setDimension(value as "category" | "tag")}
             buttons={[
-              { value: "category", label: "按分类" },
-              { value: "tag", label: "按标签" },
+              {
+                value: "category",
+                label: "按分类",
+                labelStyle: reportStyles.segmentLabel,
+              },
+              {
+                value: "tag",
+                label: "按标签",
+                labelStyle: reportStyles.segmentLabel,
+              },
             ]}
           />
           {isAmountHidden ? (
@@ -308,4 +377,23 @@ export const ReportsScreen = memo(function ReportsScreen({
       )}
     </Screen>
   );
+});
+const reportStyles = StyleSheet.create({
+  modes: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  touch: { minHeight: MIN_TOUCH_TARGET },
+  segmentLabel: { paddingVertical: 5 },
+  summaryCard: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 8,
+  },
+  summaryMetrics: {
+    flexDirection: "row",
+    gap: 16,
+    paddingTop: 10,
+    marginTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  summaryMetric: { flex: 1, gap: 2, minWidth: 0 },
 });

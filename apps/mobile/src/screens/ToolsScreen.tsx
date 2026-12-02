@@ -1,6 +1,8 @@
 import { type Ledger } from "@hamster-ledger/core";
-import { List, Text } from "react-native-paper";
+import { Pressable, StyleSheet, View } from "react-native";
+import { List, Text, useTheme } from "react-native-paper";
 import { Screen } from "../ui/Screen";
+import { AppIcon } from "../ui/Icons";
 export const TOOLS = [
   {
     key: "payment-inbox",
@@ -72,7 +74,7 @@ export const TOOLS = [
     key: "budgets",
     title: "预算管理",
     description: "总预算与分类预算",
-    icon: "chart-pie",
+    icon: "atlas-budget",
   },
   {
     key: "recurring",
@@ -100,6 +102,20 @@ export const TOOLS = [
   },
 ] as const;
 export type ToolPage = (typeof TOOLS)[number]["key"];
+const SHORTCUT_ICON_SIZE = 24;
+const TOOL_ICON_SIZE = 22;
+const GROUPS = [
+  {
+    title: "记录与核对",
+    keys: ["import", "calendar", "ai", "payment-inbox", "review"],
+  },
+  {
+    title: "预算与计划",
+    keys: ["budgets", "recurring", "planning", "notifications"],
+  },
+  { title: "账本与数据", keys: ["books", "network", "sync", "backup"] },
+  { title: "账号与偏好", keys: ["account", "categories", "preferences"] },
+] as const;
 export function ToolsScreen({
   onSelect,
   ledger,
@@ -115,53 +131,196 @@ export function ToolsScreen({
   onOverview: () => void;
   onReports: () => void;
 }): React.JSX.Element {
+  const theme = useTheme();
+  const shortcuts = [
+    { title: "收支总览", icon: "home-outline", onPress: onOverview },
+    { title: "收支报表", icon: "chart-pie", onPress: onReports },
+    {
+      title: "账单日历",
+      icon: "calendar",
+      onPress: () => onSelect("calendar"),
+    },
+    {
+      title: "预算管理",
+      icon: "atlas-budget",
+      onPress: () => onSelect("budgets"),
+    },
+  ];
   return (
     <Screen>
-      <Text>{storageDescription}</Text>
-      <List.Item
-        title="收支总览"
-        onPress={onOverview}
-        left={(props) => <List.Icon {...props} icon="home-outline" />}
-      />
-      <List.Item
-        title="收支报表"
-        onPress={onReports}
-        left={(props) => <List.Icon {...props} icon="chart-pie" />}
-      />
+      <View
+        style={[
+          styles.status,
+          { backgroundColor: theme.colors.secondaryContainer },
+        ]}
+      >
+        <AppIcon
+          name="shield-check-outline"
+          size={TOOL_ICON_SIZE}
+          color={theme.colors.primary}
+        />
+        <Text
+          variant="bodyMedium"
+          style={{ flex: 1, color: theme.colors.onSecondaryContainer }}
+        >
+          {storageDescription}
+        </Text>
+      </View>
+      <View style={styles.shortcuts}>
+        {shortcuts.map((item) => (
+          <Pressable
+            key={item.title}
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
+            onPress={item.onPress}
+            android_ripple={{ color: theme.colors.surfaceVariant }}
+            style={[
+              styles.shortcut,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.shortcutIcon,
+                { backgroundColor: theme.colors.secondaryContainer },
+              ]}
+            >
+              <AppIcon
+                name={item.icon}
+                size={SHORTCUT_ICON_SIZE}
+                color={theme.colors.primary}
+              />
+            </View>
+            <Text variant="labelMedium" numberOfLines={1}>
+              {item.title}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       {!ledger.accounts.length && (
         <List.Item
           title="建立首个账户与余额基准"
+          description="设置余额后，资产和净资产会随账单自动更新"
           onPress={onAssets}
+          style={[
+            styles.group,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+            },
+          ]}
           left={(props) => <List.Icon {...props} icon="wallet-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
         />
       )}
-      {[
-        {
-          title: "记录与核对",
-          keys: ["import", "calendar", "ai", "payment-inbox", "review"],
-        },
-        {
-          title: "预算与计划",
-          keys: ["budgets", "recurring", "planning", "notifications"],
-        },
-        { title: "账本与数据", keys: ["books", "network", "sync", "backup"] },
-        { title: "账号与偏好", keys: ["account", "categories", "preferences"] },
-      ].map((group) => (
-        <List.Section key={group.title}>
-          <List.Subheader>{group.title}</List.Subheader>
-          {group.keys
-            .map((key) => TOOLS.find((item) => item.key === key)!)
-            .map((tool) => (
-              <List.Item
-                key={tool.key}
-                title={tool.title}
-                onPress={() => onSelect(tool.key)}
-                left={(props) => <List.Icon {...props} icon={tool.icon} />}
-                right={(props) => <List.Icon {...props} icon="chevron-right" />}
-              />
-            ))}
-        </List.Section>
+      {GROUPS.map((group) => (
+        <View key={group.title} style={styles.section}>
+          <Text
+            variant="labelLarge"
+            accessibilityRole="header"
+            style={[
+              styles.groupTitle,
+              { color: theme.colors.onSurfaceVariant },
+            ]}
+          >
+            {group.title}
+          </Text>
+          <View
+            style={[
+              styles.group,
+              {
+                backgroundColor: theme.colors.surface,
+                borderColor: theme.colors.outlineVariant,
+              },
+            ]}
+          >
+            {group.keys
+              .map((key) => TOOLS.find((item) => item.key === key)!)
+              .map((tool, index) => (
+                <List.Item
+                  key={tool.key}
+                  title={tool.title}
+                  description={tool.description}
+                  descriptionNumberOfLines={1}
+                  onPress={() => onSelect(tool.key)}
+                  style={[
+                    styles.item,
+                    index > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.colors.outlineVariant,
+                    },
+                  ]}
+                  left={() => (
+                    <View
+                      style={[
+                        styles.toolIcon,
+                        { backgroundColor: theme.colors.secondaryContainer },
+                      ]}
+                    >
+                      <AppIcon
+                        name={tool.icon}
+                        size={TOOL_ICON_SIZE}
+                        color={theme.colors.primary}
+                      />
+                    </View>
+                  )}
+                  right={(props) => (
+                    <List.Icon {...props} icon="chevron-right" />
+                  )}
+                />
+              ))}
+          </View>
+        </View>
       ))}
     </Screen>
   );
 }
+const styles = StyleSheet.create({
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  shortcuts: { flexDirection: "row", gap: 8 },
+  shortcut: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 4,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+  },
+  shortcutIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  section: { gap: 6 },
+  groupTitle: { marginTop: 8, marginLeft: 4 },
+  group: {
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+  },
+  item: { minHeight: 64, paddingVertical: 8 },
+  toolIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginLeft: 12,
+  },
+});

@@ -69,13 +69,13 @@ export function AppNavigation({
       getAccessibilityLabel={({ route }) => route.title}
       sceneAnimationEnabled={!hasReducedMotion}
       sceneAnimationEasing={NATIVE_SCENE_EASING}
-      activeColor={theme.colors.onSecondaryContainer}
+      activeColor={theme.colors.primary}
       inactiveColor={theme.colors.onSurfaceVariant}
       activeIndicatorStyle={{
         backgroundColor: theme.colors.secondaryContainer,
       }}
       barStyle={{
-        backgroundColor: theme.colors.elevation.level2,
+        backgroundColor: theme.colors.surface,
         borderTopColor: theme.colors.outlineVariant,
         borderTopWidth: StyleSheet.hairlineWidth,
       }}

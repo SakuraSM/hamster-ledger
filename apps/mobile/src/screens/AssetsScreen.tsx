@@ -128,6 +128,7 @@ export function AssetsScreen({
               <AssetSpark
                 ledger={ledger}
                 date={valuationDate}
+                onDark
                 onOpen={() => setTrendOpen(true)}
               />
             )

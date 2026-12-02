@@ -125,6 +125,9 @@
   color: var(--muted);
   margin: 6px 0;
 }
+.merge-preview .text-button + .text-button {
+  margin-left: 20px;
+}
 .review-actions {
   display: flex;
   justify-content: space-between;

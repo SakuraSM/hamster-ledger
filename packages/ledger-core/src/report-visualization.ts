@@ -22,6 +22,33 @@ export function formatChartTick(minor: number): string {
   return String(Number((minor / MINOR_PER_YUAN).toFixed(AXIS_DECIMALS)));
 }
 
+const NICE_STEP_FACTORS = [1, 2, 2.5, 5, 10];
+const DEFAULT_AXIS_INTERVALS = 4;
+const DECIMAL_BASE = 10;
+const TICK_PRECISION = 12;
+
+/** Expands a value range to round axis ticks so chart labels stay readable. */
+export function niceChartTicks(
+  low: number,
+  high: number,
+  intervals = DEFAULT_AXIS_INTERVALS,
+): number[] {
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return [0, 1];
+  const [min, max] = low <= high ? [low, high] : [high, low];
+  const span = max - min || Math.max(Math.abs(max), 1);
+  const raw = span / Math.max(1, intervals);
+  const magnitude = DECIMAL_BASE ** Math.floor(Math.log10(raw));
+  const step =
+    NICE_STEP_FACTORS.map((factor) => factor * magnitude).find(
+      (candidate) => candidate >= raw,
+    ) ?? raw;
+  const first = Math.floor(min / step);
+  const last = Math.max(Math.ceil(max / step), first + 1);
+  return Array.from({ length: last - first + 1 }, (_, index) =>
+    Number(((first + index) * step).toPrecision(TICK_PRECISION)),
+  );
+}
+
 export function netWorthRangeStart(input: {
   end: string;
   months: number;

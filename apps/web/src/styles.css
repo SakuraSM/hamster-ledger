@@ -336,8 +336,13 @@ main:focus {
   max-width: 150px;
 }
 .mode-label {
-  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--sidebar);
+  font-size: 12px;
   color: var(--muted);
+  white-space: nowrap;
 }
 .primary-button,
 .secondary-button {
@@ -389,15 +394,15 @@ main:focus {
   background: #f1e5d8;
 }
 .page-heading h1 {
-  font-size: 43px;
+  font-size: 34px;
   font-weight: 650;
   line-height: 1.25;
-  letter-spacing: -1.3px;
+  letter-spacing: -0.8px;
   margin-bottom: 9px;
 }
 .page-heading > p,
 .page-heading > div > p {
-  font-size: 18px;
+  font-size: 13px;
   color: var(--muted);
 }
 .heading-with-action {
@@ -828,9 +833,6 @@ main:focus {
     margin-left: -27px;
     margin-right: -27px;
   }
-  .page-heading h1 {
-    font-size: 36px;
-  }
   .summary {
     gap: 16px;
   }
@@ -937,9 +939,6 @@ main:focus {
   }
   .top-actions {
     gap: 12px;
-  }
-  .page-heading h1 {
-    font-size: 35px;
   }
   .analytics {
     grid-template-columns: 1.1fr 1fr;
@@ -1259,9 +1258,6 @@ main:focus {
   .brand strong {
     font-size: 19px;
   }
-  .page-heading h1 {
-    font-size: 46px;
-  }
   .summary .summary-primary strong {
     line-height: 1;
     margin-top: 4px;
@@ -1294,4 +1290,70 @@ main:focus {
   gap: 16px;
   padding: 24px;
   text-align: center;
+}
+/* Tablet header: keep the breadcrumb on one line and compact secondary actions to icons. */
+.breadcrumb {
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .topbar .top-actions {
+    gap: 10px;
+  }
+  .topbar .header-account > span,
+  .topbar .mode-label {
+    display: none;
+  }
+  .topbar .header-account {
+    justify-content: center;
+    min-width: 44px;
+  }
+  .topbar .header-import {
+    width: 44px;
+    padding: 0;
+  }
+  .topbar .header-import .mantine-Button-label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Phone header: brand and actions on one row, the month picker gets its own full row. */
+@media (max-width: 700px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    column-gap: 4px;
+  }
+  .topbar .mobile-brand {
+    flex: 1 1 auto;
+  }
+  .topbar .top-actions {
+    display: contents;
+  }
+  .topbar .header-account {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .topbar .top-actions > .primary-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .topbar .month-picker {
+    order: 10;
+    flex: 1 1 100%;
+    height: auto;
+    padding: 0;
+  }
+  .topbar .month-picker > .mantine-InputWrapper-root {
+    flex: 1;
+    width: auto;
+  }
 }

@@ -13,15 +13,16 @@ import {
   type FinanceFilter,
 } from "./RecordFilters";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, View, type ListRenderItemInfo } from "react-native";
-import { useSystemFontScale } from "../hooks/useSystemFontScale";
 import {
-  Searchbar,
-  SegmentedButtons,
-  Text,
-  Checkbox,
-  Button,
-} from "react-native-paper";
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ListRenderItemInfo,
+} from "react-native";
+import { useSystemFontScale } from "../hooks/useSystemFontScale";
+import { Searchbar, Text, Checkbox, useTheme } from "react-native-paper";
 import {
   dailyTotals,
   money,
@@ -30,6 +31,15 @@ import {
 } from "@hamster-ledger/core";
 import { RecordRow } from "./RecordRow";
 import { ChoiceField } from "../ui/ChoiceField";
+import { AmountText } from "../ui/AmountText";
+import { heroCardColors } from "../ui/category-glyphs";
+import { AppIcon } from "../ui/Icons";
+import { MIN_TOUCH_TARGET } from "../constants";
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+function weekday(date: string): string {
+  const day = new Date(`${date}T00:00:00`).getDay();
+  return Number.isNaN(day) ? "" : WEEKDAYS[day];
+}
 interface TransactionsScreenProps {
   controller: LedgerController;
   onRecord: (record: BillRecord) => void;
@@ -42,6 +52,7 @@ export function TransactionsScreen({
   const list = useRef<FlatList<BillRecord>>(null);
   const [position, setPosition] = useState(0);
   const fontScale = useSystemFontScale();
+  const theme = useTheme();
   const ledger = controller.ledger;
   const remoteMembers = useBookMembers(
     useNativeAccount().client,
@@ -111,39 +122,78 @@ export function TransactionsScreen({
   );
   const selectedIds = useMemo(() => new Set(batch.selected), [batch.selected]);
   const toggleRecord = batch.toggle;
+  const hero = heroCardColors(theme);
   const renderRecord = useCallback(
-    ({ item, index }: ListRenderItemInfo<BillRecord>) => (
-      <View>
-        {item.date.slice(0, 10) !== records[index - 1]?.date.slice(0, 10) && (
-          <Text variant="labelMedium" accessibilityRole="header">
-            {item.date.slice(0, 10)}　收入{" "}
-            {isAmountHidden
-              ? "••••"
-              : money(byDay.get(item.date.slice(0, 10))!.income)}
-            　支出{" "}
-            {isAmountHidden
-              ? "••••"
-              : money(byDay.get(item.date.slice(0, 10))!.expense)}
-          </Text>
-        )}
-        {batchOpen && !item.isDeleted ? (
-          <Checkbox.Item
-            label={
-              isAmountHidden
-                ? `选择 ${item.date} 的账单`
-                : `选择 ${item.merchant}`
-            }
-            status={selectedIds.has(item.id) ? "checked" : "unchecked"}
-            onPress={() => toggleRecord(item)}
+    ({ item, index }: ListRenderItemInfo<BillRecord>) => {
+      const safeIndex = index ?? 0;
+      const day = item.date.slice(0, 10);
+      const isFirstOfDay = day !== records[safeIndex - 1]?.date.slice(0, 10);
+      const isLastOfDay = day !== records[safeIndex + 1]?.date.slice(0, 10);
+      return (
+        <View
+          style={[
+            styles.dayCardSlice,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outlineVariant,
+            },
+            isFirstOfDay && styles.dayCardTop,
+            isLastOfDay && styles.dayCardBottom,
+          ]}
+        >
+          {isFirstOfDay ? (
+            <View
+              style={[
+                styles.dayHeader,
+                { borderBottomColor: theme.colors.outlineVariant },
+              ]}
+              accessible
+              accessibilityRole="header"
+            >
+              <Text variant="labelLarge" style={styles.dayDate}>
+                {item.date.slice(5, 10).replace("-", "月")}日 {weekday(day)}
+              </Text>
+              <Text
+                variant="labelMedium"
+                style={{
+                  color: theme.colors.onSurfaceVariant,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                收{" "}
+                {isAmountHidden ? "••••" : money(byDay.get(day)?.income ?? 0)}
+                {"  "}支{" "}
+                {isAmountHidden ? "••••" : money(byDay.get(day)?.expense ?? 0)}
+              </Text>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.rowDivider,
+                { backgroundColor: theme.colors.outlineVariant },
+              ]}
+            />
+          )}
+          {batchOpen && !item.isDeleted ? (
+            <Checkbox.Item
+              label={
+                isAmountHidden
+                  ? `选择 ${item.date} 的账单`
+                  : `选择 ${item.merchant}`
+              }
+              status={selectedIds.has(item.id) ? "checked" : "unchecked"}
+              onPress={() => toggleRecord(item)}
+            />
+          ) : null}
+          <RecordRow
+            record={item}
+            isAmountHidden={isAmountHidden}
+            isTimeOnly
+            onPress={onRecord}
           />
-        ) : null}
-        <RecordRow
-          record={item}
-          isAmountHidden={isAmountHidden}
-          onPress={onRecord}
-        />
-      </View>
-    ),
+        </View>
+      );
+    },
     [
       batchOpen,
       selectedIds,
@@ -152,8 +202,14 @@ export function TransactionsScreen({
       isAmountHidden,
       records,
       byDay,
+      theme,
     ],
   );
+  const viewTabs = [
+    { value: "active", label: "全部" },
+    { value: "pending", label: "待确认" },
+    { value: "deleted", label: "回收站" },
+  ] as const;
   return (
     <View style={{ flex: 1, paddingHorizontal: 16 }}>
       <FlatList
@@ -176,47 +232,277 @@ export function TransactionsScreen({
         key={fontScale}
         ListHeaderComponent={
           <>
-            <Text
-              variant="headlineLarge"
-              accessibilityRole="header"
-              style={{ fontWeight: "700", marginTop: 16 }}
-            >
-              每一笔，都有来处
-            </Text>
-            <Text style={{ marginTop: 8 }}>
-              当前账本 · 已确认账单与待核对记录
-            </Text>
             {result.error ? (
-              <Text accessibilityRole="alert">{result.error}</Text>
+              <Text accessibilityRole="alert" style={styles.errorAlert}>
+                {result.error}
+              </Text>
             ) : (
-              <View style={{ gap: 8, marginVertical: 16 }}>
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 24 }}
-                >
-                  <View>
-                    <Text>净支出</Text>
-                    <Text variant="headlineSmall" style={{ fontWeight: "700" }}>
-                      {amount(result.summary.expense)}
-                    </Text>
-                  </View>
-                  <View>
-                    <Text>收入</Text>
-                    <Text variant="headlineSmall" style={{ fontWeight: "700" }}>
-                      {amount(result.summary.income)}
-                    </Text>
-                  </View>
-                  <View>
-                    <Text>结余</Text>
-                    <Text variant="titleMedium">
-                      {amount(result.summary.net)}
+              <View style={[styles.heroCard, { backgroundColor: hero.bg }]}>
+                <View style={styles.heroHeader}>
+                  <Text
+                    variant="labelLarge"
+                    accessibilityRole="header"
+                    style={{ color: hero.muted }}
+                  >
+                    当前账本 · 本期收支
+                  </Text>
+                  <View
+                    style={[
+                      styles.heroCountPill,
+                      { backgroundColor: hero.divider },
+                    ]}
+                  >
+                    <Text
+                      variant="labelSmall"
+                      style={{ color: hero.ink, fontWeight: "600" }}
+                    >
+                      共 {records.length} 笔
                     </Text>
                   </View>
                 </View>
-                <Text variant="bodySmall">
-                  净支出已扣退款；待确认、重复、转账及不计收支的记录不计入合计。
+                <View style={styles.metrics}>
+                  <View style={styles.metric}>
+                    <Text variant="labelSmall" style={{ color: hero.muted }}>
+                      净支出
+                    </Text>
+                    <AmountText
+                      variant="titleLarge"
+                      amount={result.summary.expense}
+                      tone="expense"
+                      isMuted={isAmountHidden}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={[styles.heroAmount, { color: hero.accent }]}
+                    >
+                      {amount(result.summary.expense)}
+                    </AmountText>
+                  </View>
+                  <View style={styles.metric}>
+                    <Text variant="labelSmall" style={{ color: hero.muted }}>
+                      收入
+                    </Text>
+                    <AmountText
+                      variant="titleLarge"
+                      amount={result.summary.income}
+                      tone="income"
+                      isMuted={isAmountHidden}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={[styles.heroAmount, { color: hero.income }]}
+                    >
+                      {amount(result.summary.income)}
+                    </AmountText>
+                  </View>
+                  <View style={styles.metric}>
+                    <Text variant="labelSmall" style={{ color: hero.muted }}>
+                      结余
+                    </Text>
+                    <AmountText
+                      variant="titleLarge"
+                      amount={result.summary.net}
+                      tone="neutral"
+                      isMuted={isAmountHidden}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={[styles.heroAmount, { color: hero.ink }]}
+                    >
+                      {amount(result.summary.net)}
+                    </AmountText>
+                  </View>
+                </View>
+                <Text variant="bodySmall" style={{ color: hero.muted }}>
+                  净支出已扣退款；待确认、重复、转账及不计收支不计入合计。
                 </Text>
               </View>
             )}
+            <Searchbar
+              icon="magnify"
+              clearIcon="close"
+              searchAccessibilityLabel="搜索"
+              clearAccessibilityLabel="清空搜索"
+              placeholder="搜索商户、备注、分类、流水号"
+              accessibilityLabel="搜索账单"
+              value={query}
+              onChangeText={setQuery}
+              elevation={0}
+              style={[
+                styles.search,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.outlineVariant,
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.tabTrack,
+                { backgroundColor: theme.colors.surfaceVariant },
+              ]}
+            >
+              {viewTabs.map((tab) => {
+                const active = view === tab.value;
+                return (
+                  <Pressable
+                    key={tab.value}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      setView(tab.value);
+                      setFilter((previous) => ({ ...previous, status: "" }));
+                    }}
+                    style={[
+                      styles.tabItem,
+                      active && {
+                        backgroundColor: theme.colors.surface,
+                        borderColor: theme.colors.outlineVariant,
+                      },
+                    ]}
+                  >
+                    <Text
+                      variant="labelLarge"
+                      style={{
+                        color: active
+                          ? theme.colors.primary
+                          : theme.colors.onSurfaceVariant,
+                        fontWeight: active ? "700" : "500",
+                      }}
+                    >
+                      {tab.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterPills}
+            >
+              <ChoiceField
+                compact
+                label="账单来源"
+                value={source}
+                onChange={(value) => setSource(value as Source | "")}
+                options={[
+                  { value: "", label: "全部来源" },
+                  ...sources.map((value) => ({ value, label: value })),
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: filtersOpen }}
+                onPress={() => setFiltersOpen(!filtersOpen)}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: filtersOpen
+                      ? theme.colors.secondaryContainer
+                      : theme.colors.surface,
+                    borderColor: filtersOpen
+                      ? theme.colors.primary
+                      : theme.colors.outlineVariant,
+                  },
+                ]}
+              >
+                <AppIcon
+                  name="tune"
+                  size={16}
+                  color={
+                    filtersOpen
+                      ? theme.colors.primary
+                      : theme.colors.onSurfaceVariant
+                  }
+                />
+                <Text
+                  variant="labelLarge"
+                  style={{
+                    color: filtersOpen
+                      ? theme.colors.primary
+                      : theme.colors.onSurface,
+                    fontWeight: filtersOpen ? "700" : "500",
+                  }}
+                >
+                  {filtersOpen ? "收起筛选" : "更多筛选"}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: batchOpen }}
+                onPress={() => setBatchOpen(!batchOpen)}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: batchOpen
+                      ? theme.colors.secondaryContainer
+                      : theme.colors.surface,
+                    borderColor: batchOpen
+                      ? theme.colors.primary
+                      : theme.colors.outlineVariant,
+                  },
+                ]}
+              >
+                <AppIcon
+                  name="checkbox-marked"
+                  size={16}
+                  color={
+                    batchOpen
+                      ? theme.colors.primary
+                      : theme.colors.onSurfaceVariant
+                  }
+                />
+                <Text
+                  variant="labelLarge"
+                  style={{
+                    color: batchOpen
+                      ? theme.colors.primary
+                      : theme.colors.onSurface,
+                    fontWeight: batchOpen ? "700" : "500",
+                  }}
+                >
+                  {batchOpen ? "收起批量整理" : "批量整理"}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={clearFilters}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.outlineVariant,
+                  },
+                ]}
+              >
+                <Text
+                  variant="labelLarge"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  清除全部筛选
+                </Text>
+              </Pressable>
+            </ScrollView>
+            {filtersOpen ? (
+              <RecordFilters
+                ledger={ledger}
+                filter={{ ...filter, status: queryFilter.status }}
+                isTrash={view === "deleted"}
+                members={members}
+                onChange={(value) => {
+                  setFilter(value);
+                  if (view === "pending" && value.status !== "pending")
+                    setView("active");
+                }}
+              />
+            ) : null}
+            {batchOpen ? (
+              <BatchActions
+                ledger={ledger}
+                batch={batch}
+                onSelectAll={() =>
+                  batch.select(records.filter((item) => !item.isDeleted))
+                }
+              />
+            ) : null}
             <SavedFilters
               bookId={`native:${controller.mode}`}
               filter={queryFilter}
@@ -232,69 +518,6 @@ export function TransactionsScreen({
                 list.current?.scrollToOffset({ offset, animated: false });
               }}
             />
-            <Searchbar
-              icon="magnify"
-              clearIcon="close"
-              searchAccessibilityLabel="搜索"
-              clearAccessibilityLabel="清空搜索"
-              placeholder="搜索商户、备注、分类、流水号"
-              accessibilityLabel="搜索账单"
-              value={query}
-              onChangeText={setQuery}
-              style={{ marginBottom: 12 }}
-            />
-            <SegmentedButtons
-              value={view}
-              onValueChange={(value) => {
-                setView(value);
-                setFilter((previous) => ({ ...previous, status: "" }));
-              }}
-              buttons={[
-                { value: "active", label: "全部" },
-                { value: "pending", label: "待确认" },
-                { value: "deleted", label: "回收站" },
-              ]}
-              style={{ marginBottom: 12 }}
-            />
-            <ChoiceField
-              label="账单来源"
-              value={source}
-              onChange={(value) => setSource(value as Source | "")}
-              options={[
-                { value: "", label: "全部来源" },
-                ...sources.map((value) => ({ value, label: value })),
-              ]}
-            />
-            <Text variant="labelLarge">共 {records.length} 笔</Text>
-            <Button onPress={() => setFiltersOpen(!filtersOpen)}>
-              {filtersOpen ? "收起筛选" : "更多筛选"}
-            </Button>
-            {filtersOpen ? (
-              <RecordFilters
-                ledger={ledger}
-                filter={{ ...filter, status: queryFilter.status }}
-                isTrash={view === "deleted"}
-                members={members}
-                onChange={(value) => {
-                  setFilter(value);
-                  if (view === "pending" && value.status !== "pending")
-                    setView("active");
-                }}
-              />
-            ) : null}
-            <Button onPress={clearFilters}>清除全部筛选</Button>
-            <Button onPress={() => setBatchOpen(!batchOpen)}>
-              {batchOpen ? "收起批量整理" : "批量整理"}
-            </Button>
-            {batchOpen ? (
-              <BatchActions
-                ledger={ledger}
-                batch={batch}
-                onSelectAll={() =>
-                  batch.select(records.filter((item) => !item.isDeleted))
-                }
-              />
-            ) : null}
           </>
         }
         data={records}
@@ -309,3 +532,98 @@ export function TransactionsScreen({
     </View>
   );
 }
+const styles = StyleSheet.create({
+  errorAlert: { marginTop: 12, marginBottom: 8 },
+  heroCard: {
+    marginTop: 12,
+    marginBottom: 12,
+    padding: 18,
+    borderRadius: 20,
+    gap: 12,
+  },
+  heroHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+  heroCountPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  metrics: { flexDirection: "row", gap: 12 },
+  metric: { flex: 1, gap: 2, minWidth: 0 },
+  heroAmount: { fontWeight: "700" },
+  search: {
+    marginBottom: 10,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  tabTrack: {
+    flexDirection: "row",
+    borderRadius: 16,
+    padding: 4,
+    gap: 4,
+    marginBottom: 10,
+  },
+  tabItem: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "transparent",
+  },
+  filterPills: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 2,
+    marginBottom: 4,
+  },
+  filterPill: {
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: 14,
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  dayCardSlice: {
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+  },
+  dayCardTop: {
+    marginTop: 12,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  dayCardBottom: {
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingBottom: 4,
+  },
+  dayHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  dayDate: { fontWeight: "700" },
+  rowDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 68,
+    marginRight: 16,
+  },
+});

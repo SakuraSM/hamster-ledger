@@ -11,6 +11,7 @@ import {
 import type { LedgerController } from "@hamster-ledger/ledger-react";
 import { TransactionsScreen } from "../../apps/mobile/src/screens/TransactionsScreen";
 let record: BillRecord;
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("@hamster-ledger/ledger-react", () => ({
   useBookMembers: () => [],
   useTransactionQuery: () => ({
@@ -22,6 +23,24 @@ vi.mock("@hamster-ledger/ledger-react", () => ({
 }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ScrollView: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+  }) => (
+    <button aria-label={accessibilityLabel} onClick={onPress}>
+      {children}
+    </button>
+  ),
+  StyleSheet: {
+    create: <Styles,>(styles: Styles): Styles => styles,
+    hairlineWidth: 1,
+  },
   FlatList: ({
     data,
     renderItem,
@@ -40,6 +59,7 @@ vi.mock("react-native", () => ({
   ),
 }));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
     children,

@@ -78,12 +78,16 @@ export function formatCurrency(input: {
   minor: number;
   currency: Currency;
 }): string {
-  return new Intl.NumberFormat("zh-CN", {
+  const formatted = new Intl.NumberFormat("zh-CN", {
     style: "currency",
     currency: input.currency,
     minimumFractionDigits: CURRENCY_DIGITS[input.currency],
     maximumFractionDigits: CURRENCY_DIGITS[input.currency],
   }).format(input.minor / 10 ** CURRENCY_DIGITS[input.currency]);
+  // Some ICU builds (Android Hermes) render CNY as "CN¥"; keep the local symbol.
+  return input.currency === "CNY"
+    ? formatted.replace(/CN¥|￥/u, "¥")
+    : formatted;
 }
 
 export function addMinor(...values: number[]): number {

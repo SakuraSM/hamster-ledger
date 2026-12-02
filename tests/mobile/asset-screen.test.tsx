@@ -14,6 +14,7 @@ import type { AssetAccount, BillRecord, Ledger } from "@hamster-ledger/core";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
 import { AssetsScreen } from "../../apps/mobile/src/screens/AssetsScreen";
 
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("../../apps/mobile/src/ui/AssetSpark", () => ({
   AssetSpark: () => null,
 }));
@@ -23,7 +24,23 @@ vi.mock("../../apps/mobile/src/ui/AtlasBand", () => ({
 vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  StyleSheet: { create: <Styles,>(styles: Styles): Styles => styles },
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+  }: {
+    children: ReactNode;
+    onPress: () => void;
+    accessibilityLabel: string;
+  }) => (
+    <button aria-label={accessibilityLabel} onClick={onPress}>
+      {children}
+    </button>
+  ),
+  StyleSheet: {
+    create: <Styles,>(styles: Styles): Styles => styles,
+    hairlineWidth: 1,
+  },
 }));
 vi.mock("react-native-paper", () => ({
   useTheme: () => ({ colors: { onSurfaceVariant: "#555" } }),

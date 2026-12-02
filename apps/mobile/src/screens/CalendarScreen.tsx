@@ -88,6 +88,11 @@ export function CalendarScreen({
           onPress={() => move(1)}
         />
       </View>
+      <Text style={{ color: theme.colors.onSurfaceVariant }}>
+        {isAmountHidden
+          ? "金额已隐藏，选择日期查看账单。"
+          : "底色越明显，当日净支出越多。"}
+      </Text>
       <View style={{ flexDirection: "row" }}>
         {["一", "二", "三", "四", "五", "六", "日"].map((day) => (
           <Text key={day} style={{ width: "14.285%", textAlign: "center" }}>
@@ -95,11 +100,6 @@ export function CalendarScreen({
           </Text>
         ))}
       </View>
-      <Text>
-        {isAmountHidden
-          ? "金额已隐藏，选择日期查看账单。"
-          : "底色越明显，当日净支出越多。"}
-      </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         {Array.from({ length: offset }, (_, index) => (
           <View key={`offset-${index}`} style={{ width: "14.285%" }} />
@@ -111,7 +111,7 @@ export function CalendarScreen({
             record.date.startsWith(date),
           );
           return (
-            <View key={date} style={{ width: "14.285%" }}>
+            <View key={date} style={{ width: "14.285%", padding: 2 }}>
               <Button
                 compact
                 mode={date === selected ? "contained" : "text"}
@@ -122,7 +122,8 @@ export function CalendarScreen({
                     : `${date}，净支出 ${money(heat[index]?.expense ?? 0)} 元`
                 }
                 style={{
-                  borderRadius: 12,
+                  borderRadius: 10,
+                  minWidth: 0,
                   backgroundColor:
                     date === selected
                       ? theme.dark
@@ -187,6 +188,7 @@ export function CalendarScreen({
             key={record.id}
             record={record}
             isAmountHidden={isAmountHidden}
+            isTimeOnly
             onPress={onRecord}
           />
         ))

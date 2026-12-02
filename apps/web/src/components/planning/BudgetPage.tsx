@@ -106,6 +106,16 @@ export function BudgetPage({
       </p>
       <form className="panel inline-form budget-form" onSubmit={save}>
         <Choice
+          label={<>预算范围</>}
+          value={category}
+          onChange={(value) => setCategory(value)}
+        >
+          <option value="">总预算</option>
+          {categoryNames(ledger, "支出").map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </Choice>
+        <Choice
           label="预算周期"
           value={period}
           onChange={(value) => setPeriod(value as typeof period)}
@@ -114,27 +124,6 @@ export function BudgetPage({
             <option value={value} key={value}>
               {label}
             </option>
-          ))}
-        </Choice>
-        <Checkbox
-          label="结转上期未使用预算"
-          checked={rollover}
-          onChange={(event) => setRollover(event.currentTarget.checked)}
-        />
-        <TextInput
-          label="提醒阈值（1–100%）"
-          value={threshold}
-          onChange={(event) => setThreshold(event.currentTarget.value)}
-          inputMode="numeric"
-        />
-        <Choice
-          label={<>预算范围</>}
-          value={category}
-          onChange={(value) => setCategory(value)}
-        >
-          <option value="">总预算</option>
-          {categoryNames(ledger, "支出").map((name) => (
-            <option key={name}>{name}</option>
           ))}
         </Choice>
         <TextInput
@@ -146,14 +135,27 @@ export function BudgetPage({
           onChange={(event) => setAmount(event.target.value)}
           placeholder="如：3000"
         />
-        <Button
-          variant="filled"
-          type="submit"
-          className="primary-button"
-          disabled={isSaving}
-        >
-          保存预算
-        </Button>
+        <TextInput
+          label="提醒阈值（1–100%）"
+          value={threshold}
+          onChange={(event) => setThreshold(event.currentTarget.value)}
+          inputMode="numeric"
+        />
+        <div className="budget-form-footer">
+          <Checkbox
+            label="结转上期未使用预算"
+            checked={rollover}
+            onChange={(event) => setRollover(event.currentTarget.checked)}
+          />
+          <Button
+            variant="filled"
+            type="submit"
+            className="primary-button"
+            disabled={isSaving}
+          >
+            保存预算
+          </Button>
+        </div>
       </form>
       {error ? (
         <p className="error-message" role="alert">
