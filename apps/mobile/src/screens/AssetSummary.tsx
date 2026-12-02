@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, IconButton, Text, useTheme } from "react-native-paper";
 import { money } from "@hamster-ledger/core";
 import type { AssetSummaryController } from "@hamster-ledger/ledger-react";
+import { heroCardColors } from "../ui/category-glyphs";
 
 interface AssetSummaryProps {
   trend?: ReactNode;
@@ -26,6 +27,7 @@ export function AssetSummary({
   onAdd,
 }: AssetSummaryProps): React.JSX.Element {
   const theme = useTheme();
+  const hero = heroCardColors(theme);
   const hasValuation = totals.balances.some(
     ({ account, baseline }) =>
       Boolean(baseline) &&
@@ -54,7 +56,7 @@ export function AssetSummary({
           </Button>
         </View>
         <Button
-          mode="outlined"
+          mode="contained-tonal"
           icon="plus"
           contentStyle={styles.touch}
           onPress={onAdd}
@@ -66,13 +68,12 @@ export function AssetSummary({
         style={[
           styles.summary,
           {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.outlineVariant,
+            backgroundColor: hero.bg,
           },
         ]}
       >
         <View style={styles.summaryHeading}>
-          <Text style={{ color: theme.colors.onSurfaceVariant }}>
+          <Text style={{ color: hero.muted }}>
             {totals.missingCurrencies.length || totals.missingBaselines.length
               ? "已估值净资产"
               : "当前净资产"}
@@ -80,6 +81,7 @@ export function AssetSummary({
           <IconButton
             icon={isAmountHidden ? "eye-off-outline" : "eye-outline"}
             size={20}
+            iconColor={hero.muted}
             style={{
               width: MIN_TOUCH_TARGET,
               height: MIN_TOUCH_TARGET,
@@ -99,37 +101,41 @@ export function AssetSummary({
             flexWrap: "wrap",
           }}
         >
-          <Text variant="displaySmall" style={styles.mainAmount}>
+          <Text
+            variant="displaySmall"
+            style={[styles.mainAmount, { color: hero.ink }]}
+          >
             {amount(totals.netAssets)}
           </Text>
           {trend}
         </View>
-        <View
-          style={[styles.metrics, { borderColor: theme.colors.outlineVariant }]}
-        >
+        <View style={[styles.metrics, { borderColor: hero.divider }]}>
           <View style={styles.metric}>
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>总资产</Text>
-            <Text variant="titleMedium" style={styles.strong}>
+            <Text style={{ color: hero.muted }}>总资产</Text>
+            <Text
+              variant="titleMedium"
+              style={[styles.strong, { color: hero.ink }]}
+            >
               {amount(totals.assets)}
             </Text>
           </View>
           <View style={styles.metric}>
-            <Text style={{ color: theme.colors.onSurfaceVariant }}>总负债</Text>
-            <Text variant="titleMedium" style={styles.strong}>
+            <Text style={{ color: hero.muted }}>总负债</Text>
+            <Text
+              variant="titleMedium"
+              style={[styles.strong, { color: hero.accent }]}
+            >
               {amount(totals.liabilities)}
             </Text>
           </View>
         </View>
-        <Text variant="titleMedium">
+        <Text variant="titleMedium" style={{ color: hero.ink }}>
           本月变化{" "}
           {comparison.netChange === null
             ? "暂无可比数据"
             : `${!isAmountHidden && comparison.netChange >= 0 ? "+" : ""}${amount(comparison.netChange)}`}
         </Text>
-        <Text
-          variant="bodySmall"
-          style={{ color: theme.colors.onSurfaceVariant }}
-        >
+        <Text variant="bodySmall" style={{ color: hero.muted }}>
           对比 {comparison.previousDate} · 含余额校准与估值变化
         </Text>
       </View>
@@ -165,10 +171,10 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   summary: {
-    gap: 2,
-    padding: 9,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderRadius: 20,
   },
   summaryHeading: {
     flexDirection: "row",
@@ -180,7 +186,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 16,
-    paddingVertical: 3,
+    paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   metric: { flexGrow: 1, gap: 2 },

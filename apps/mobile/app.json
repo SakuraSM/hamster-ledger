@@ -2,14 +2,14 @@
   "expo": {
     "name": "仓鼠记账",
     "slug": "hamster-ledger",
-    "version": "0.5.2",
+    "version": "0.5.3",
     "scheme": "hamster-ledger",
     "orientation": "default",
     "icon": "./assets/hamster-logo.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "top.nings.hamsterledger",
-      "versionCode": 7,
+      "versionCode": 8,
       "allowBackup": false,
       "predictiveBackGestureEnabled": true,
       "adaptiveIcon": {

@@ -19,11 +19,13 @@ export function ReceiptAction({
   accessibilityLabel,
 }: ReceiptActionProps): React.JSX.Element {
   const theme = useTheme();
+  const isWarmLight =
+    !theme.dark && theme.colors.primary === tokens.color.primary;
   return (
     <Button
       mode="contained"
-      buttonColor={theme.dark ? theme.colors.primary : tokens.color.action}
-      textColor={theme.dark ? theme.colors.onPrimary : tokens.color.actionText}
+      buttonColor={isWarmLight ? tokens.color.action : theme.colors.primary}
+      textColor={isWarmLight ? tokens.color.actionText : theme.colors.onPrimary}
       contentStyle={{ minHeight: 48 }}
       onPress={onPress}
       disabled={disabled}

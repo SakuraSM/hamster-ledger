@@ -14,6 +14,7 @@ import { OverviewScreen } from "../../apps/mobile/src/screens/OverviewScreen";
 interface ContainerProps {
   children: ReactNode;
 }
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("react-native", () => ({
   DeviceEventEmitter: { addListener: () => ({ remove: () => undefined }) },
   View: ({ children }: ContainerProps) => <div>{children}</div>,

@@ -8,7 +8,7 @@ const NAV_ITEMS = [
   { id: "overview", label: "总览", icon: Icons.House },
   { id: "transactions", label: "全部账单", icon: Icons.List },
   { id: "assets", label: "资产管理", icon: Icons.Wallet },
-  { id: "budgets", label: "预算管理", icon: Icons.Wallet },
+  { id: "budgets", label: "预算管理", icon: Icons.Budget },
   { id: "calendar", label: "账单日历", icon: Icons.Calendar },
   { id: "import", label: "导入账单", icon: Icons.Upload },
   { id: "reports", label: "收支报表", icon: Icons.Chart },

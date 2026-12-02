@@ -2,9 +2,9 @@ import { memo } from "react";
 import { HIDDEN_AMOUNT, MONTH_KEY_LENGTH } from "../constants";
 const RECENT_RECORD_LIMIT = 5;
 const MIN_SUMMARY_METRIC_WIDTH = 132;
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSystemFontScale } from "../hooks/useSystemFontScale";
-import { Button, Card, Text, ProgressBar } from "react-native-paper";
+import { Button, Card, Text, ProgressBar, useTheme } from "react-native-paper";
 import {
   money,
   summarize,
@@ -19,6 +19,12 @@ import { Screen, Section, styles } from "../ui/Screen";
 import { ChoiceField } from "../ui/ChoiceField";
 import { AmountText, useAmountColors } from "../ui/AmountText";
 import { RecordRow } from "./RecordRow";
+import { AppIcon } from "../ui/Icons";
+import {
+  categoryGlyph,
+  categoryStyle,
+  heroCardColors,
+} from "../ui/category-glyphs";
 import { AssetSnapshot } from "./AssetSnapshot";
 import { localNow } from "../platform/runtime";
 interface OverviewScreenProps {
@@ -40,6 +46,8 @@ export const OverviewScreen = memo(function OverviewScreen({
   onAssets,
 }: OverviewScreenProps): React.JSX.Element {
   const colors = useAmountColors();
+  const theme = useTheme();
+  const hero = heroCardColors(theme);
   const fontScale = useSystemFontScale();
   const metricStyle = {
     flexGrow: 1,
@@ -81,12 +89,17 @@ export const OverviewScreen = memo(function OverviewScreen({
         options={months.map((value) => ({ value, label: value }))}
         onChange={onMonth}
       />
-      <Card mode="contained">
+      <Card
+        mode="contained"
+        style={{ backgroundColor: hero.bg, borderRadius: 20 }}
+      >
         <Card.Content style={{ gap: 12 }}>
-          <Text variant="titleMedium">本期支出</Text>
+          <Text variant="titleMedium" style={{ color: hero.muted }}>
+            本期支出
+          </Text>
           <AmountText
             variant="displayMedium"
-            style={styles.amount}
+            style={[styles.amount, { color: hero.accent }]}
             amount={summary.expense}
             tone="expense"
             isMuted={isAmountHidden}
@@ -95,9 +108,10 @@ export const OverviewScreen = memo(function OverviewScreen({
           </AmountText>
           <View style={[styles.row, { alignItems: "flex-start" }]}>
             <View style={metricStyle}>
-              <Text>收入</Text>
+              <Text style={{ color: hero.muted }}>收入</Text>
               <AmountText
                 variant="titleLarge"
+                style={{ color: hero.income, fontWeight: "700" }}
                 amount={summary.income}
                 tone="income"
                 isMuted={isAmountHidden}
@@ -106,9 +120,10 @@ export const OverviewScreen = memo(function OverviewScreen({
               </AmountText>
             </View>
             <View style={metricStyle}>
-              <Text>结余</Text>
+              <Text style={{ color: hero.muted }}>结余</Text>
               <AmountText
                 variant="titleLarge"
+                style={{ color: hero.ink, fontWeight: "700" }}
                 amount={summary.net}
                 tone="neutral"
                 isMuted={isAmountHidden}
@@ -117,7 +132,9 @@ export const OverviewScreen = memo(function OverviewScreen({
               </AmountText>
             </View>
           </View>
-          <Text variant="bodySmall">已确认账单，转账不计入收支</Text>
+          <Text variant="bodySmall" style={{ color: hero.muted }}>
+            已确认账单，转账不计入收支
+          </Text>
         </Card.Content>
       </Card>
       {pending ? (
@@ -144,33 +161,51 @@ export const OverviewScreen = memo(function OverviewScreen({
         {isAmountHidden ? (
           <Text>金额已隐藏，分类图表暂不展示。</Text>
         ) : groups.length ? (
-          groups.map((group) => (
-            <View key={group.name} style={{ gap: 6 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Text>{group.name}</Text>
-                <AmountText
-                  amount={group.amount}
-                  tone="expense"
-                  isMuted={isAmountHidden}
+          groups.map((group) => {
+            const badgeTone = categoryStyle(group.name, "支出", theme.dark);
+            return (
+              <View key={group.name} style={categoryStyles.row}>
+                <View
+                  style={[
+                    categoryStyles.badge,
+                    { backgroundColor: badgeTone.bg },
+                  ]}
                 >
-                  {amount(group.amount)}
-                </AmountText>
+                  <AppIcon
+                    name={categoryGlyph(group.name)}
+                    size={CATEGORY_ICON_SIZE}
+                    color={badgeTone.fg}
+                  />
+                </View>
+                <View style={categoryStyles.body}>
+                  <View style={categoryStyles.line}>
+                    <Text style={categoryStyles.name} numberOfLines={1}>
+                      {group.name}
+                    </Text>
+                    <AmountText
+                      amount={group.amount}
+                      tone="expense"
+                      isMuted={isAmountHidden}
+                    >
+                      {amount(group.amount)}
+                    </AmountText>
+                  </View>
+                  <ProgressBar
+                    color={badgeTone.fg}
+                    style={categoryStyles.bar}
+                    progress={
+                      summary.expense > 0
+                        ? Math.max(
+                            0,
+                            Math.min(1, group.amount / summary.expense),
+                          )
+                        : 0
+                    }
+                  />
+                </View>
               </View>
-              <ProgressBar
-                color={colors.expense}
-                progress={
-                  summary.expense > 0
-                    ? Math.max(0, Math.min(1, group.amount / summary.expense))
-                    : 0
-                }
-              />
-            </View>
-          ))
+            );
+          })
         ) : (
           <Text>本期还没有已确认的支出。</Text>
         )}
@@ -190,4 +225,24 @@ export const OverviewScreen = memo(function OverviewScreen({
       </Section>
     </Screen>
   );
+});
+const CATEGORY_ICON_SIZE = 20;
+const categoryStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  badge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  body: { flex: 1, gap: 6, minWidth: 0 },
+  line: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+  },
+  name: { flexShrink: 1 },
+  bar: { height: 6, borderRadius: 3 },
 });

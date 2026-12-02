@@ -69,25 +69,6 @@ export function AppHeader({
         <strong>{PAGE_LABELS[page]}</strong>
       </div>
       <div className="top-actions">
-        <UnstyledButton
-          type="submit"
-          className="header-account"
-          aria-label={auth.user ? `账号 ${auth.user.username}` : "登录账号"}
-          onClick={() => (auth.user ? onAccount() : navigateAuth(loginPath()))}
-        >
-          <Icons.Shield size={19} />
-          <span>{auth.user?.username ?? "登录"}</span>
-        </UnstyledButton>
-        <Button
-          variant="filled"
-          type="submit"
-          className="primary-button"
-          aria-label="记一笔"
-          onClick={onAdd}
-        >
-          <Icons.Plus size={20} />
-          <span className="primary-label">记一笔</span>
-        </Button>
         {page === "overview" || page === "transactions" ? (
           <label className="month-picker">
             <Icons.Calendar size={20} />
@@ -123,13 +104,32 @@ export function AppHeader({
             <span>导入账单</span>
           </Button>
         ) : null}
+        <Button
+          variant="filled"
+          type="submit"
+          className="primary-button"
+          aria-label="记一笔"
+          onClick={onAdd}
+        >
+          <Icons.Plus size={20} />
+          <span className="primary-label">记一笔</span>
+        </Button>
+        <UnstyledButton
+          type="submit"
+          className="header-account"
+          aria-label={auth.user ? `账号 ${auth.user.username}` : "登录账号"}
+          onClick={() => (auth.user ? onAccount() : navigateAuth(loginPath()))}
+        >
+          <Icons.Shield size={19} />
+          <span>{auth.user?.username ?? "登录"}</span>
+        </UnstyledButton>
         <UnstyledButton
           type="button"
           className="mobile-tools"
           aria-label="工具与设置"
           onClick={onSettings}
         >
-          <Icons.Book size={24} />
+          <Icons.Settings size={24} />
         </UnstyledButton>
       </div>
     </header>

@@ -1,14 +1,20 @@
-import { DATE_PART_WIDTH, DATE_KEY_LENGTH } from "../constants";
+import {
+  DATE_PART_WIDTH,
+  DATE_KEY_LENGTH,
+  MIN_TOUCH_TARGET,
+} from "../constants";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { Keyboard } from "react-native";
-import { Button } from "react-native-paper";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import { localNow } from "../platform/runtime";
+import { AppIcon } from "./Icons";
 interface DateFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
   withTime?: boolean;
 }
+const ICON_SIZE = 18;
 function formatDate(date: Date): string {
   const pad = (part: number): string =>
     String(part).padStart(DATE_PART_WIDTH, "0");
@@ -20,6 +26,7 @@ export function DateField({
   onChange,
   withTime = false,
 }: DateFieldProps): React.JSX.Element {
+  const theme = useTheme();
   function pick(): void {
     Keyboard.dismiss();
     const parsed = new Date((value || localNow()).replace(" ", "T"));
@@ -43,15 +50,73 @@ export function DateField({
       },
     });
   }
+  const display = value || "请选择";
   return (
-    <Button
-      mode="outlined"
-      icon="calendar"
+    <Pressable
       onPress={pick}
-      contentStyle={{ minHeight: 48 }}
-      style={{ marginBottom: 12 }}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}：${display}`}
+      android_ripple={{ color: theme.colors.surfaceVariant }}
+      style={[
+        styles.row,
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.outlineVariant,
+        },
+      ]}
     >
-      {label}：{value || "请选择"}
-    </Button>
+      <View style={styles.leading}>
+        <AppIcon
+          name="calendar"
+          size={ICON_SIZE}
+          color={theme.colors.onSurfaceVariant}
+        />
+        <Text
+          variant="bodyMedium"
+          style={{ color: theme.colors.onSurfaceVariant }}
+        >
+          {label}
+        </Text>
+      </View>
+      <View style={styles.trailing}>
+        <Text
+          variant="bodyMedium"
+          numberOfLines={1}
+          style={[styles.value, { color: theme.colors.onSurface }]}
+        >
+          {display}
+        </Text>
+        <AppIcon
+          name="chevron-right"
+          size={ICON_SIZE}
+          color={theme.colors.onSurfaceVariant}
+        />
+      </View>
+    </Pressable>
   );
 }
+const styles = StyleSheet.create({
+  row: {
+    minHeight: MIN_TOUCH_TARGET + 4,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    overflow: "hidden",
+  },
+  leading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  trailing: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 6,
+    minWidth: 0,
+  },
+  value: { fontWeight: "600", flexShrink: 1, textAlign: "right" },
+});

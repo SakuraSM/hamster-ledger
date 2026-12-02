@@ -2,7 +2,7 @@ const LIST_PAGE_SIZE = 30;
 import { DeferredPanel } from "./DeferredPanel";
 import { AiPanel } from "../ai/AiPanel";
 import { PlanningPanel } from "../finance/PlanningPanel";
-import { Button } from "@mantine/core";
+import { Button, UnstyledButton } from "@mantine/core";
 import { AccountSecurityPanel } from "../auth/AccountSecurityPanel";
 const DATE_KEY_LENGTH = 10;
 import type { CloudController } from "../../hooks/useCloudSync";
@@ -17,6 +17,70 @@ import { PreferencesPanel } from "./PreferencesPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 import { SyncPanel } from "./SyncPanel";
 import { NetworkPanel } from "./NetworkPanel";
+import { Icons } from "../Icons";
+const TOOL_SECTIONS = [
+  {
+    id: "books",
+    title: "账本管理",
+    hint: "新建、切换与归档账本",
+    icon: Icons.Book,
+  },
+  {
+    id: "ai",
+    title: "AI 记账与凭证",
+    hint: "识别凭证，草稿确认后入账",
+    icon: Icons.Sparkle,
+  },
+  {
+    id: "planning",
+    title: "生活计划与提醒",
+    hint: "订阅、借贷与存钱目标",
+    icon: Icons.Plan,
+  },
+  {
+    id: "network",
+    title: "家庭与联网账本",
+    hint: "成员共享与联网状态",
+    icon: Icons.Family,
+  },
+  {
+    id: "sync",
+    title: "云端同步",
+    hint: "登录后同步个人账本",
+    icon: Icons.Cloud,
+  },
+  {
+    id: "backup",
+    title: "备份与导出",
+    hint: "加密备份、恢复与附件清理",
+    icon: Icons.Download,
+  },
+  {
+    id: "categories",
+    title: "分类管理",
+    hint: "新增、调整分类与层级",
+    icon: Icons.Tag,
+  },
+  {
+    id: "preferences",
+    title: "记账偏好",
+    hint: "账期、主题与金额隐藏",
+    icon: Icons.Settings,
+  },
+  {
+    id: "account",
+    title: "账号安全",
+    hint: "密码与登录设备",
+    icon: Icons.Shield,
+  },
+  {
+    id: "privacy",
+    title: "隐私保护",
+    hint: "用本机密码加密账本",
+    icon: Icons.Lock,
+  },
+  { id: "trash", title: "回收站", hint: "恢复已删除的账单", icon: Icons.Trash },
+] as const;
 interface Props {
   sync: CloudController;
   controller: LedgerController;
@@ -98,22 +162,24 @@ export function ToolsPage({
             ))}
           </div>
           <nav className="tools-categories" aria-label="工具分类">
-            {[
-              ["books", "账本管理"],
-              ["ai", "AI 记账与凭证"],
-              ["planning", "生活计划与提醒"],
-              ["network", "家庭与联网账本"],
-              ["sync", "云端同步"],
-              ["backup", "备份与导出"],
-              ["categories", "分类管理"],
-              ["preferences", "记账偏好"],
-              ["account", "账号安全"],
-              ["privacy", "隐私保护"],
-              ["trash", "回收站"],
-            ].map(([id, title]) => (
-              <Button key={id} variant="outline" onClick={() => setSection(id)}>
-                {title}
-              </Button>
+            {TOOL_SECTIONS.map(({ id, title, hint, icon: Icon }) => (
+              <UnstyledButton
+                key={id}
+                type="button"
+                className="tool-card"
+                aria-label={title}
+                aria-describedby={`tool-hint-${id}`}
+                onClick={() => setSection(id)}
+              >
+                <span className="tool-card-icon" aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <span className="tool-card-copy">
+                  <strong>{title}</strong>
+                  <small id={`tool-hint-${id}`}>{hint}</small>
+                </span>
+                <Icons.Caret size={16} className="tool-card-caret" />
+              </UnstyledButton>
             ))}
           </nav>
           {controller.canUndo ? (

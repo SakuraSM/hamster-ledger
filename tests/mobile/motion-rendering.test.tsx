@@ -12,6 +12,7 @@ const probes = vi.hoisted(() => ({
   setValue: vi.fn(),
   stopped: vi.fn(),
 }));
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("react-native", () => {
   const view = (props: ViewProps) => (
     <div
@@ -30,6 +31,7 @@ vi.mock("react-native", () => {
     StyleSheet: {
       create: <Styles,>(styles: Styles): Styles => styles,
       absoluteFill: {},
+      hairlineWidth: 1,
     },
     Easing: { bezier: () => (value: number) => value },
     Animated: {

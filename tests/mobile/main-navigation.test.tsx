@@ -6,7 +6,26 @@ import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { APP_ROUTES } from "../../apps/mobile/src/ui/AppNavigation";
 import { ToolsScreen } from "../../apps/mobile/src/screens/ToolsScreen";
 
-vi.mock("react-native", () => ({ StyleSheet: { hairlineWidth: 1 } }));
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+  }: {
+    children: ReactNode;
+    onPress: () => void;
+    accessibilityLabel: string;
+  }) => (
+    <button aria-label={accessibilityLabel} onClick={onPress}>
+      {children}
+    </button>
+  ),
+  StyleSheet: {
+    create: <Styles,>(styles: Styles): Styles => styles,
+    hairlineWidth: 1,
+  },
+}));
 vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("../../apps/mobile/src/ui/motion", () => ({
   NATIVE_SCENE_EASING: () => 0,

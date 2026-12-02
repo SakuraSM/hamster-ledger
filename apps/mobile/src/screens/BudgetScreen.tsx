@@ -150,26 +150,6 @@ export function BudgetScreen({
       ))}
       <Section title="设置预算">
         <ChoiceField
-          label="预算周期"
-          value={period}
-          options={Object.entries(BUDGET_PERIODS).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          onChange={(value) => setPeriod(value as typeof period)}
-        />
-        <Checkbox.Item
-          label="结转上期未使用预算"
-          status={rollover ? "checked" : "unchecked"}
-          onPress={() => setRollover(!rollover)}
-        />
-        <TextInput
-          label="提醒阈值（1–100%）"
-          value={threshold}
-          onChangeText={setThreshold}
-          keyboardType="number-pad"
-        />
-        <ChoiceField
           label="预算范围"
           value={category}
           options={[
@@ -181,6 +161,15 @@ export function BudgetScreen({
           ]}
           onChange={setCategory}
         />
+        <ChoiceField
+          label="预算周期"
+          value={period}
+          options={Object.entries(BUDGET_PERIODS).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+          onChange={(value) => setPeriod(value as typeof period)}
+        />
         <TextInput
           accessibilityLabel="预算金额（元）"
           mode="outlined"
@@ -188,6 +177,19 @@ export function BudgetScreen({
           keyboardType="decimal-pad"
           value={amount}
           onChangeText={setAmount}
+        />
+        <TextInput
+          accessibilityLabel="提醒阈值（1–100%）"
+          mode="outlined"
+          label="提醒阈值（1–100%）"
+          value={threshold}
+          onChangeText={setThreshold}
+          keyboardType="number-pad"
+        />
+        <Checkbox.Item
+          label="结转上期未使用预算"
+          status={rollover ? "checked" : "unchecked"}
+          onPress={() => setRollover(!rollover)}
         />
         <ErrorMessage message={error} />
         <ReceiptAction

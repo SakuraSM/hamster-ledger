@@ -56,11 +56,13 @@ export function AssetAllocation({
   return (
     <View
       style={{
-        backgroundColor: theme.dark ? "#40304c" : "#382c42",
-        paddingHorizontal: 12,
-        paddingBottom: 8,
-        borderRadius: 12,
-        gap: 3,
+        backgroundColor: theme.colors.surface,
+        borderColor: theme.colors.outlineVariant,
+        borderWidth: 1,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        borderRadius: 18,
+        gap: 8,
       }}
     >
       <View
@@ -71,7 +73,7 @@ export function AssetAllocation({
         }}
       >
         <Text
-          style={{ color: "#ffffff" }}
+          style={{ color: theme.colors.onSurface, fontWeight: "700" }}
           variant="titleSmall"
           accessibilityRole="header"
         >
@@ -79,14 +81,14 @@ export function AssetAllocation({
         </Text>
         <Button
           contentStyle={{ minHeight: MIN_TOUCH_TARGET }}
-          textColor="#ffffff"
+          textColor={theme.colors.primary}
           compact
           onPress={() => setOpen(true)}
         >
           资产分析
         </Button>
       </View>
-      {chart(false, true)}
+      {chart(false, false)}
       {open && (
         <FormSheet title="资产分析" onClose={() => setOpen(false)}>
           <View style={{ flexDirection: "row", flexWrap: "wrap" }}>

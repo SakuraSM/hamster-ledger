@@ -8,10 +8,12 @@ export function AssetSpark({
   ledger,
   date,
   onOpen,
+  onDark = false,
 }: {
   ledger: Ledger;
   date: string;
   onOpen: () => void;
+  onDark?: boolean;
 }) {
   const path = useMemo(() => monthPreview(ledger, date), [ledger, date]),
     theme = useTheme();
@@ -22,13 +24,18 @@ export function AssetSpark({
       accessibilityLabel="展开本月净资产走势"
       style={{ minHeight: MIN_TOUCH_TARGET, alignItems: "flex-end" }}
     >
-      <Text variant="labelSmall">本月走势</Text>
+      <Text
+        variant="labelSmall"
+        style={onDark ? { color: "rgba(255,255,255,0.72)" } : undefined}
+      >
+        本月走势
+      </Text>
       <Svg width={82} height={30} viewBox="0 0 100 38">
         <Path
           d={path}
           fill="none"
-          stroke={theme.colors.primary}
-          strokeWidth={2}
+          stroke={onDark ? "#F2B892" : theme.colors.primary}
+          strokeWidth={2.2}
         />
       </Svg>
     </Pressable>

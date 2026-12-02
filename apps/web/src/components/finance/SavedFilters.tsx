@@ -8,6 +8,7 @@ import {
   type SavedTransactionView,
 } from "@hamster-ledger/core";
 import { protectedStore } from "../../platform/browser/vault";
+import { Icons } from "../Icons";
 export function SavedFilters({
   bookId,
   filter,
@@ -31,10 +32,14 @@ export function SavedFilters({
     restoreLast,
   });
   return (
-    <section aria-label="筛选方案" className="panel">
-      <div className="button-row">
+    <section aria-label="筛选方案" className="saved-filters">
+      <div className="saved-filter-chips">
+        <span className="saved-filter-title" aria-hidden="true">
+          快捷筛选
+        </span>
         <Button
           variant="subtle"
+          className="filter-chip"
           onClick={() =>
             onApply({
               filter: savedTransactionFilterSchema.parse({
@@ -48,6 +53,7 @@ export function SavedFilters({
         </Button>
         <Button
           variant="subtle"
+          className="filter-chip"
           onClick={() =>
             onApply({
               filter: savedTransactionFilterSchema.parse({
@@ -59,9 +65,31 @@ export function SavedFilters({
         >
           未关联账户
         </Button>
+        {saved.presets.map((item) => (
+          <span key={item.name} className="saved-filter-preset">
+            <Button
+              variant="subtle"
+              className="filter-chip"
+              onClick={() => onApply({ filter: item.filter, position: 0 })}
+            >
+              {item.name}
+            </Button>
+            <Button
+              variant="subtle"
+              className="filter-chip-remove"
+              aria-label={`删除筛选方案 ${item.name}`}
+              title="删除"
+              onClick={() => void saved.remove(item.name)}
+            >
+              <Icons.Close size={14} />
+            </Button>
+          </span>
+        ))}
+      </div>
+      <div className="saved-filter-save">
         <TextInput
-          label="筛选方案名称"
-          placeholder="例如：家庭日常开支"
+          aria-label="筛选方案名称"
+          placeholder="为当前筛选命名，如：家庭日常开支"
           value={name}
           maxLength={40}
           onChange={(event) => setName(event.target.value)}
@@ -74,24 +102,11 @@ export function SavedFilters({
           保存当前筛选
         </Button>
       </div>
-      {saved.presets.map((item) => (
-        <div key={item.name} className="button-row">
-          <Button
-            variant="subtle"
-            onClick={() => onApply({ filter: item.filter, position: 0 })}
-          >
-            {item.name}
-          </Button>
-          <Button
-            variant="subtle"
-            aria-label={`删除筛选方案 ${item.name}`}
-            onClick={() => void saved.remove(item.name)}
-          >
-            删除
-          </Button>
-        </div>
-      ))}
-      {saved.error && <p role="alert">{saved.error}</p>}
+      {saved.error && (
+        <p role="alert" className="error-message">
+          {saved.error}
+        </p>
+      )}
     </section>
   );
 }

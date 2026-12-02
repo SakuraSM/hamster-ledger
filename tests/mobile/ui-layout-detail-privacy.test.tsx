@@ -18,6 +18,7 @@ vi.mock("react-native-paper", () => ({
   useTheme: () => ({
     dark: false,
     colors: {
+      surface: "#fff",
       outlineVariant: "#ccc",
       onSurfaceVariant: "#555",
       surfaceVariant: "#eee",

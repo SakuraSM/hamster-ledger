@@ -17,4 +17,4 @@ Web 的尺寸和重排基准参考 [WCAG 2.2 指针目标](https://www.w3.org/WA
 
 在本地预览与隔离模拟器使用空账本和虚构数据。记录版本、窗口或设备尺寸、操作路径、问题出现的状态、修复前后测量值和截图。通用入口适合做宽度扫描，涉及金额、保存和返回的路径需要实际操作。把未覆盖的键盘、读屏、主题或物理设备单独列出。
 
-本轮实测见[布局走查记录](design/layout-audit/README.md)。
+实测记录见[布局走查](design/layout-audit/README.md)和[视觉布局走查](design/visual-walkthrough/README.md)。

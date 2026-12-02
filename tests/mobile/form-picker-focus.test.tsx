@@ -16,6 +16,30 @@ interface ButtonAdapterProps {
   onPress: () => void;
 }
 vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityLabel,
+    disabled,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityLabel?: string;
+    disabled?: boolean;
+  }) => (
+    <button
+      aria-label={accessibilityLabel}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      {children}
+    </button>
+  ),
+  StyleSheet: {
+    create: <T,>(styles: T): T => styles,
+    hairlineWidth: 1,
+  },
   Keyboard: {
     dismiss: () => {
       if (document.activeElement instanceof HTMLElement)
@@ -36,7 +60,20 @@ vi.mock("react-native", () => ({
     </>
   ),
 }));
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({
+  AppIcon: () => null,
+}));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({
+    colors: {
+      surface: "#fff",
+      surfaceVariant: "#eee",
+      outlineVariant: "#ddd",
+      onSurface: "#222",
+      onSurfaceVariant: "#666",
+    },
+  }),
+  Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: (props: ButtonAdapterProps) => (
     <button aria-label={props.accessibilityLabel} onClick={props.onPress}>
       {props.children}

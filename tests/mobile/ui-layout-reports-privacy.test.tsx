@@ -10,6 +10,14 @@ vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({
+    dark: false,
+    colors: {
+      surface: "#fff",
+      outlineVariant: "#ccc",
+      onSurfaceVariant: "#555",
+    },
+  }),
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
     children,

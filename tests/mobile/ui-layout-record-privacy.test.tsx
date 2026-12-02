@@ -5,7 +5,17 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { RecordRow } from "../../apps/mobile/src/screens/RecordRow";
 
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  StyleSheet: {
+    create: <Styles,>(styles: Styles): Styles => styles,
+    hairlineWidth: 1,
+  },
+}));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
+  Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   List: {
     Item: ({
       title,

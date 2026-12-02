@@ -6,12 +6,13 @@ import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { DEFAULT_PREFERENCES, type Ledger } from "@hamster-ledger/core";
 import { PendingScreen } from "../../apps/mobile/src/screens/PendingScreen";
 
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   ImageBackground: ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
   ),
-  StyleSheet: { create: <T,>(value: T): T => value },
+  StyleSheet: { create: <T,>(value: T): T => value, hairlineWidth: 1 },
 }));
 vi.mock("react-native-paper", () => ({
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
@@ -22,10 +23,26 @@ vi.mock("react-native-paper", () => ({
     children: ReactNode;
     onPress: () => void;
   }) => <button onClick={onPress}>{children}</button>,
-  useTheme: () => ({ dark: false, colors: { surfaceVariant: "#eee" } }),
+  useTheme: () => ({
+    dark: false,
+    colors: {
+      primary: "#65476c",
+      onPrimary: "#fff",
+      surface: "#fff",
+      onSurface: "#1b1612",
+      secondaryContainer: "#f0e7dc",
+      surfaceVariant: "#eee",
+      outlineVariant: "#ddd",
+      onSurfaceVariant: "#666",
+      background: "#f7f6f3",
+    },
+  }),
 }));
 vi.mock("../../apps/mobile/src/ui/Screen", () => ({
   Screen: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+}));
+vi.mock("../../apps/mobile/src/hooks/useSystemFontScale", () => ({
+  useSystemFontScale: () => 1,
 }));
 afterEach(cleanup);
 

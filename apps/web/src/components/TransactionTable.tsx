@@ -73,8 +73,15 @@ export function TransactionTable({
                         6 + Number(Boolean(onToggle)) + Number(showStatus)
                       }
                     >
-                      {date}　收入 {hideAmounts ? "••••" : money(sum.income)}
-                      　支出 {hideAmounts ? "••••" : money(sum.expense)}
+                      <span className="day-heading">
+                        <span className="day-date">{date}</span>{" "}
+                        <span>
+                          收入 {hideAmounts ? "••••" : money(sum.income)}
+                        </span>{" "}
+                        <span>
+                          支出 {hideAmounts ? "••••" : money(sum.expense)}
+                        </span>
+                      </span>
                     </th>
                   </tr>
                 )}

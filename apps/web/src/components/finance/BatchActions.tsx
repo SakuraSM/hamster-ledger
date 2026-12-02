@@ -15,49 +15,69 @@ export function BatchActions({
   const [category, setCategory] = useState(""),
     [confirmDelete, setConfirmDelete] = useState(false);
   return (
-    <div className="panel" aria-label="批量整理账单">
-      <div className="report-controls">
-        <Button variant="subtle" onClick={onSelectAll} disabled={batch.isBusy}>
-          选择当前筛选结果
-        </Button>
-        <span>已选 {batch.selected.length} 笔</span>
-        <Button
-          variant="subtle"
-          onClick={() => {
-            batch.clear();
-            setConfirmDelete(false);
-          }}
-          disabled={!batch.selected.length || batch.isBusy}
-        >
-          清空选择
-        </Button>
-        <Choice label="批量修改分类" value={category} onChange={setCategory}>
-          <option value="">选择分类</option>
-          {[
-            ...new Set(
-              categoryDefinitions(ledger)
-                .filter((item) => !item.isArchived)
-                .map((item) => item.name),
-            ),
-          ].map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </Choice>
-        <Button
-          variant="outline"
-          disabled={!category || !batch.selected.length || batch.isBusy}
-          onClick={() => void batch.apply("category", category)}
-        >
-          应用分类
-        </Button>
-        <Button
-          color="red"
-          variant="subtle"
-          disabled={!batch.selected.length || batch.isBusy}
-          onClick={() => setConfirmDelete(true)}
-        >
-          批量删除
-        </Button>
+    <div
+      className="batch-actions"
+      role="group"
+      aria-label="批量整理账单"
+      data-active={batch.selected.length ? "true" : undefined}
+    >
+      <div className="batch-toolbar">
+        <div className="batch-selection">
+          <Button
+            variant="subtle"
+            onClick={onSelectAll}
+            disabled={batch.isBusy}
+          >
+            选择当前筛选结果
+          </Button>
+          <span className="batch-count" aria-live="polite">
+            已选 <b>{batch.selected.length}</b> 笔
+          </span>
+          <Button
+            variant="subtle"
+            onClick={() => {
+              batch.clear();
+              setConfirmDelete(false);
+            }}
+            disabled={!batch.selected.length || batch.isBusy}
+          >
+            清空选择
+          </Button>
+        </div>
+        <div className="batch-operations">
+          <Choice
+            aria-label="批量修改分类"
+            placeholder="批量修改分类"
+            value={category}
+            onChange={setCategory}
+          >
+            <option value="">批量修改分类</option>
+            {[
+              ...new Set(
+                categoryDefinitions(ledger)
+                  .filter((item) => !item.isArchived)
+                  .map((item) => item.name),
+              ),
+            ].map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </Choice>
+          <Button
+            variant="outline"
+            disabled={!category || !batch.selected.length || batch.isBusy}
+            onClick={() => void batch.apply("category", category)}
+          >
+            应用分类
+          </Button>
+          <Button
+            color="red"
+            variant="subtle"
+            disabled={!batch.selected.length || batch.isBusy}
+            onClick={() => setConfirmDelete(true)}
+          >
+            批量删除
+          </Button>
+        </div>
       </div>
       {batch.hiddenCount ? (
         <p role="status">

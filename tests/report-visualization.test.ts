@@ -6,6 +6,7 @@ import {
   cashFlowBucketRecords,
   reportDistribution,
   reportGroupRecords,
+  niceChartTicks,
 } from "../packages/ledger-core/src/report-visualization";
 
 const template = createDemoLedger().records[0];
@@ -206,5 +207,17 @@ describe("report visualization data", () => {
     expect(
       reportGroups({ records: repeated, dimension: "tag", kind: "支出" }),
     ).toEqual([{ name: "朋友", amount: 100 }]);
+  });
+  it("rounds chart axes to readable ticks", () => {
+    expect(niceChartTicks(2948.09, 6591.1)).toEqual([
+      2000, 3000, 4000, 5000, 6000, 7000,
+    ]);
+    expect(niceChartTicks(-12.4, 37.8)).toEqual([-20, 0, 20, 40]);
+    expect(niceChartTicks(0.12, 0.31)).toEqual([
+      0.1, 0.15, 0.2, 0.25, 0.3, 0.35,
+    ]);
+    expect(niceChartTicks(5, 5)).toEqual([4, 6]);
+    expect(niceChartTicks(4, 4)).toEqual([4, 5]);
+    expect(niceChartTicks(Number.NaN, 1)).toEqual([0, 1]);
   });
 });
