@@ -48,8 +48,8 @@ export function PaymentInboxSettings({
   const isDisabled = isBusy || isLoading || !status;
   return (
     <>
-      <Text variant="headlineSmall" accessibilityRole="header">
-        支付消息记账
+      <Text variant="titleMedium" accessibilityRole="header">
+        采集状态
       </Text>
       <Text>
         后台采集支付宝、微信的支付通知，打开此页核对后入账。未确认消息仅本机加密保存，不参与备份和同步。
@@ -58,7 +58,7 @@ export function PaymentInboxSettings({
         {captureLabel(status)} · 待确认 {status?.pendingCount ?? 0} 条
       </Text>
       {status && (
-        <Text>
+        <Text variant="bodySmall">
           通知使用权：{status.permissionGranted ? "已授权" : "未授权"}
           ；监听连接：{status.connected ? "已连接" : "未连接"}
           。已授权但未连接时，可重新开启系统通知使用权后刷新。系统通知未出现、来源未勾选或省电限制，都可能导致未采集；请以原账单核对。

@@ -4,7 +4,7 @@ import { useTheme } from "react-native-paper";
 import { BlurTargetView, BlurView } from "expo-blur";
 export const AtlasEffects = createContext(true);
 const SCRIM_DARK = 0.82;
-const SCRIM_LIGHT = 0.35;
+const SCRIM_LIGHT = 0.82;
 /** The chrome samples a dedicated colour layer, never an account or credential screen. */
 export function AtlasGlass({ children }: { children: ReactNode }) {
   const enabled = useContext(AtlasEffects),

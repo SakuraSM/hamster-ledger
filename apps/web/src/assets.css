@@ -1044,3 +1044,30 @@
 :root[data-theme="night"] .asset-month-change {
   background: var(--sidebar);
 }
+
+.account-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.account-toolbar .asset-search {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin: 0;
+  max-width: none;
+}
+.account-toolbar .asset-search input {
+  padding-inline-start: 38px;
+  min-height: 44px;
+}
+.account-toolbar .primary-button {
+  font-size: 14px;
+  padding-inline: 16px;
+  min-height: 44px;
+}
+@media (max-width: 380px) {
+  .account-toolbar .primary-button {
+    flex: 1 0 auto;
+  }
+}

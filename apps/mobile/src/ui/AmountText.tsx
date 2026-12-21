@@ -15,8 +15,8 @@ interface AmountTextProps extends Omit<
 export function useAmountColors(): Record<AmountTone, string> {
   const theme = useTheme();
   return {
-    income: theme.dark ? tokens.color.incomeDark : tokens.color.income,
-    expense: theme.dark ? tokens.color.expenseDark : tokens.color.expense,
+    income: theme.dark ? tokens.color.incomeDark : "#147956",
+    expense: theme.dark ? tokens.color.expenseDark : "#bd4a34",
     neutral: theme.colors.onSurfaceVariant,
   };
 }

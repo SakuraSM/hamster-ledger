@@ -86,6 +86,13 @@
 .atlas-worth .asset-total-caption {
   margin: 4px 0 0;
 }
+.asset-breakdown-toggle {
+  display: none;
+}
+.asset-breakdown {
+  min-width: 0;
+  display: grid;
+}
 .atlas-allocation {
   background: linear-gradient(130deg, #30263a, #48334f);
   color: #fff;
@@ -237,9 +244,15 @@
   .sidebar .source-nav p {
     color: #d4cbd7;
   }
-  .sidebar .nav-item.active,
-  .sidebar .nav-item:hover,
+  .sidebar .nav-item:not(.active):hover,
   .sidebar .sidebar-book {
+    background: #ffffff14;
+    color: #fff;
+  }
+  .sidebar .sidebar-book small {
+    color: #f2d5ba;
+  }
+  .sidebar .nav-item.active {
     background: #eadfe8;
     color: #32253a;
   }
@@ -523,5 +536,179 @@
   .sidebar {
     background: #302735;
     color: white;
+  }
+}
+
+.ledger-modal .atlas-entry-cats {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.ledger-modal .atlas-entry-cats button {
+  min-width: 0;
+  min-height: 64px;
+  flex-direction: column;
+  padding: 6px 2px;
+  gap: 3px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--sidebar);
+}
+.ledger-modal .atlas-entry-cats button[aria-pressed="true"] {
+  color: var(--primary);
+  background: var(--apricot);
+  border-color: currentColor;
+  font-weight: 650;
+}
+.ledger-modal .atlas-entry-cats button:hover {
+  border-color: var(--primary);
+}
+@media (max-width: 560px) {
+  .ledger-modal .atlas-entry-cats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+
+[data-category="餐饮"] {
+  --category-color: #b54e12;
+}
+[data-category="购物"] {
+  --category-color: #b23b5d;
+}
+[data-category="交通"] {
+  --category-color: #285c94;
+}
+[data-category="娱乐"] {
+  --category-color: #7350a0;
+}
+[data-category="日用"] {
+  --category-color: #965d0e;
+}
+[data-category="医疗"] {
+  --category-color: #b8343d;
+}
+[data-category="工资"],
+[data-category="居住"] {
+  --category-color: #267055;
+}
+.merchant-icon [data-category],
+.atlas-entry-cats [data-category] {
+  color: color-mix(
+    in srgb,
+    var(--category-color, var(--primary)) 85%,
+    var(--ink)
+  );
+}
+:root[data-theme="night"]
+  :is(.merchant-icon, .atlas-entry-cats)
+  [data-category] {
+  color: color-mix(in srgb, var(--category-color, var(--primary)) 42%, white);
+}
+.ledger-modal .atlas-entry-cats button[aria-pressed="true"] {
+  position: relative;
+}
+.ledger-modal .atlas-entry-cats button[aria-pressed="true"]::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+@media (max-width: 700px) {
+  .assets-page .asset-heading > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .assets-page .asset-heading .asset-date-button {
+    margin: 0;
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .assets-page .asset-heading h1 {
+    font-size: 23px;
+  }
+  .atlas-overview-top {
+    margin-bottom: 12px;
+  }
+  .atlas-worth {
+    padding: 10px 14px;
+  }
+  .atlas-worth .asset-total-pair {
+    padding-block: 4px;
+  }
+  .atlas-worth .asset-total-pair strong {
+    margin-top: 2px;
+  }
+  .atlas-worth .asset-month-change {
+    gap: 4px 9px;
+    align-items: center;
+  }
+  .atlas-worth .asset-month-change small {
+    flex-basis: auto;
+    font-size: 11px;
+  }
+  .atlas-worth .atlas-spark {
+    min-height: 44px;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .asset-breakdown-toggle {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    width: 100%;
+    padding: 0 14px;
+    gap: 8px;
+    border-radius: 0 0 14px 14px;
+    font-weight: 600;
+    font-size: 14px;
+    background: var(--sidebar);
+    color: var(--primary);
+  }
+  .asset-breakdown-toggle[aria-expanded="true"] {
+    border-radius: 0;
+  }
+  .asset-breakdown-toggle svg:last-child {
+    margin-left: auto;
+    transform: rotate(90deg);
+  }
+  .asset-breakdown-toggle[aria-expanded="true"] svg:last-child {
+    transform: rotate(-90deg);
+  }
+  .asset-breakdown[data-expanded="false"] {
+    display: none;
+  }
+  .asset-breakdown .atlas-allocation button,
+  .asset-breakdown .atlas-allocation summary {
+    min-height: 44px;
+  }
+  .account-toolbar .primary-button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .account-toolbar .primary-button .mantine-Button-section {
+    margin-inline-end: 4px;
+  }
+  .account-toolbar {
+    gap: 8px;
+  }
+  .account-toolbar .asset-search {
+    flex-basis: 132px;
+  }
+  .account-toolbar .asset-search input {
+    font-size: 13px;
+  }
+  .asset-account-group {
+    margin-top: 12px;
   }
 }

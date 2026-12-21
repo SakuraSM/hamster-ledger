@@ -28,6 +28,18 @@ export function FinanceFormSheet({
   });
   return (
     <FormSheet
+      footer={
+        <>
+          <ErrorMessage message={controller.error} />
+          <ReceiptAction
+            loading={controller.isBusy}
+            disabled={controller.isBusy}
+            onPress={() => void controller.save()}
+          >
+            保存
+          </ReceiptAction>
+        </>
+      }
       title={form.title}
       onClose={onClose}
       hasUnsavedChanges={
@@ -65,6 +77,7 @@ export function FinanceFormSheet({
                 />
               ) : (
                 <TextInput
+                  mode="outlined"
                   label={field.label}
                   value={current}
                   keyboardType={
@@ -89,14 +102,6 @@ export function FinanceFormSheet({
           查询当日参考汇率
         </Button>
       ) : null}
-      <ErrorMessage message={controller.error} />
-      <ReceiptAction
-        loading={controller.isBusy}
-        disabled={controller.isBusy}
-        onPress={() => void controller.save()}
-      >
-        保存
-      </ReceiptAction>
     </FormSheet>
   );
 }

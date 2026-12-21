@@ -25,6 +25,7 @@ import { paymentUiFixture } from "./payment-ui-fixture";
 
 const alerts = vi.hoisted(() => ({ alert: vi.fn(), inbox: vi.fn() }));
 vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Alert: { alert: alerts.alert },
   FlatList: ({
     data,
@@ -60,6 +61,7 @@ vi.mock("react-native-paper", () => {
     <section>{children}</section>
   );
   return {
+    useTheme: () => ({ colors: {} }),
     Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
     Button: ({
       children,

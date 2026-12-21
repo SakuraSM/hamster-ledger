@@ -35,19 +35,14 @@ export function SyncScreen({
     );
   return (
     <Screen>
-      <Text
-        variant="headlineLarge"
-        accessibilityRole="header"
-        style={{ fontWeight: "700" }}
-      >
-        两边的账，接得上
-      </Text>
       {!account.credentials || account.credentials.user.mustChangePassword ? (
-        <Text>
-          请先到「账号与登录」
-          {account.credentials ? "设置新的登录密码" : "登录账号"}
-          ，再选择需要同步的账本。
-        </Text>
+        <Section title="尚未连接云端">
+          <Text>
+            请先到「账号与登录」
+            {account.credentials ? "设置新的登录密码" : "登录账号"}
+            ，再选择需要同步的账本。
+          </Text>
+        </Section>
       ) : (
         <>
           <Section

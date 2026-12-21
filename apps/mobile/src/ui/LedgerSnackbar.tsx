@@ -10,6 +10,10 @@ export function LedgerSnackbar({
   return (
     <Snackbar
       wrapperStyle={{ bottom, paddingBottom: 0 }}
+      style={{ marginHorizontal: 14, borderRadius: 14 }}
+      icon="close"
+      onIconPress={controller.dismissNotice}
+      iconAccessibilityLabel="关闭提示"
       visible={Boolean(controller.notice)}
       onDismiss={controller.dismissNotice}
       action={

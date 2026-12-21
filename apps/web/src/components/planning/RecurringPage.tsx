@@ -71,7 +71,7 @@ export function RecurringPage({ ledger, onCommit }: Props): React.JSX.Element {
     <section className="planning-page">
       <div className="page-heading heading-with-action">
         <div>
-          <h1>固定的支出，交给日历</h1>
+          <h1>周期记账</h1>
           <p>打开账本时自动补记到期账单，每个日期只生成一次。</p>
         </div>
         <Button

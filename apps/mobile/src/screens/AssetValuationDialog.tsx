@@ -19,7 +19,7 @@ export function AssetValuationDialog({
   onClose,
 }: AssetValuationDialogProps): React.JSX.Element {
   return (
-    <FormSheet title="估值日与汇率" onClose={onClose}>
+    <FormSheet bottomSheet title="估值日与汇率" onClose={onClose}>
       <DateField label="资产估值日" value={value} onChange={onChange} />
       <ValuationRates controller={rates} currencies={currencies} />
     </FormSheet>

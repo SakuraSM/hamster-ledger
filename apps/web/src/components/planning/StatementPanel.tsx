@@ -1,3 +1,4 @@
+import { DateField } from "../../ui/DateField";
 import { useState } from "react";
 import {
   statementMonths,
@@ -31,7 +32,14 @@ export function StatementPanel({
   return (
     <section className="panel atlas-statements">
       <div className="section-heading">
-        <h2>收支账单</h2>
+        <DateField
+          type="month"
+          label={<>账单月份</>}
+          value={month}
+          onChange={(value) => {
+            if (value) onMonth(value);
+          }}
+        />
         <div className="report-range-shortcuts">
           {["月账单", "年账单"].map((name, i) => (
             <button
@@ -46,10 +54,18 @@ export function StatementPanel({
         </div>
       </div>
       {annual && (
-        <p>
-          {month.slice(0, 4)} 年 · 收入 {amount(summary.income)}　支出{" "}
-          {amount(summary.expense)}　结余 {amount(summary.net)}
-        </p>
+        <div className="annual-totals">
+          <strong>{month.slice(0, 4)} 年合计</strong>
+          <span>
+            收入 <b>{amount(summary.income)}</b>
+          </span>
+          <span>
+            支出 <b>{amount(summary.expense)}</b>
+          </span>
+          <span>
+            结余 <b>{amount(summary.net)}</b>
+          </span>
+        </div>
       )}
       <table>
         <thead>
@@ -70,7 +86,10 @@ export function StatementPanel({
                     setAnnual(false);
                   }}
                 >
-                  {row.month}
+                  <span className="statement-year">
+                    {row.month.slice(0, 4)} 年{" "}
+                  </span>
+                  {Number(row.month.slice(5))} 月
                 </button>
               </th>
               <td>{amount(row.income)}</td>

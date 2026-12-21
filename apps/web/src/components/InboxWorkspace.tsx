@@ -1,3 +1,4 @@
+import type { DailyActions } from "./DailyActivity";
 import { useState } from "react";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
 import { AiPanel } from "./ai/AiPanel";
@@ -10,7 +11,10 @@ export function InboxWorkspace({
   onReview,
   onImport,
   onLater,
-}: {
+  onNavigate,
+  onSelect,
+  onAdd,
+}: DailyActions & {
   controller: LedgerController;
   month: string;
   onMonth: (month: string) => void;
@@ -40,6 +44,7 @@ export function InboxWorkspace({
       onAi={() => setAiOpen(true)}
       onImport={onImport}
       onLater={onLater}
+      dailyActions={{ onNavigate, onSelect, onAdd }}
     />
   );
 }

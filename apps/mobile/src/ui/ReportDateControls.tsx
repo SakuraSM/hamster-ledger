@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { FormSheet } from "./FormSheet";
+import { BalanceSurface } from "./BalanceSurface";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button, Text } from "react-native-paper";
 import { DateField } from "./DateField";
@@ -6,12 +8,16 @@ import { ReportRangePresets } from "./ReportRangePresets";
 
 interface ReportDateControlsProps {
   today: string;
+  cycleStartDay?: number;
+  summary?: ReactNode;
   start: string;
   end: string;
   onChange: (start: string, end: string) => void;
 }
 export function ReportDateControls({
   today,
+  cycleStartDay,
+  summary,
   start,
   end,
   onChange,
@@ -21,24 +27,44 @@ export function ReportDateControls({
     <>
       <ReportRangePresets
         today={today}
+        cycleStartDay={cycleStartDay}
         start={start}
         end={end}
         onChange={onChange}
       />
-      <View style={styles.row}>
-        <Text>
-          {start} 至 {end}
-        </Text>
-        <Button
-          compact
-          accessibilityState={{ expanded: isOpen }}
-          onPress={() => setOpen(!isOpen)}
-        >
-          {isOpen ? "收起日期" : "自定义日期"}
-        </Button>
-      </View>
+      <BalanceSurface style={{ gap: 4 }}>
+        <View style={styles.row}>
+          <Text variant="bodySmall" style={{ color: "#fff" }}>
+            {start} 至 {end}
+          </Text>
+          <Button
+            compact
+            textColor="#fff"
+            contentStyle={{ minHeight: 48 }}
+            accessibilityState={{ expanded: isOpen }}
+            onPress={() => setOpen(!isOpen)}
+          >
+            {isOpen ? "收起日期" : "自定义日期"}
+          </Button>
+        </View>
+        {summary}
+      </BalanceSurface>
       {isOpen ? (
-        <>
+        <FormSheet
+          bottomSheet
+          title="自定义日期"
+          onClose={() => setOpen(false)}
+          footer={
+            <Button
+              mode="contained"
+              contentStyle={{ minHeight: 48 }}
+              onPress={() => setOpen(false)}
+              disabled={start > end}
+            >
+              查看报表
+            </Button>
+          }
+        >
           <DateField
             label="开始日期"
             value={start}
@@ -49,7 +75,10 @@ export function ReportDateControls({
             value={end}
             onChange={(value) => onChange(start, value)}
           />
-        </>
+          {start > end && (
+            <Text accessibilityRole="alert">结束日期不能早于开始日期。</Text>
+          )}
+        </FormSheet>
       ) : null}
     </>
   );

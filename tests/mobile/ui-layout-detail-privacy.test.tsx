@@ -41,7 +41,18 @@ vi.mock("../../apps/mobile/src/ui/AmountText", () => ({
   ),
 }));
 vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
-  FormSheet: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  FormSheet: ({
+    children,
+    footer,
+  }: {
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
+    <main>
+      {children}
+      {footer}
+    </main>
+  ),
 }));
 vi.mock("../../apps/mobile/src/ui/Screen", () => ({
   ErrorMessage: () => null,

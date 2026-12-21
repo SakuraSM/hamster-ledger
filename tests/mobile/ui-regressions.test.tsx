@@ -11,6 +11,19 @@ import { NavigationLayer } from "../../apps/mobile/src/ui/NavigationLayer";
 // These adapters expose native component behavior to React DOM; pixels and hit
 // testing are verified separately with the actual Android APK.
 vi.mock("react-native", () => ({
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityState,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityState?: { selected: boolean };
+  }) => (
+    <button onClick={onPress} aria-pressed={accessibilityState?.selected}>
+      {children}
+    </button>
+  ),
   Keyboard: { dismiss: vi.fn() },
   View: (props: ViewProps) => (
     <div

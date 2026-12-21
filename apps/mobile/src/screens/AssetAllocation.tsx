@@ -1,6 +1,13 @@
+import { Segments } from "../ui/Panel";
+import { accountIcon } from "@hamster-ledger/core";
+import { accountGlyphs } from "./account-glyphs";
+import { accountTone } from "../ui/category-glyphs";
 import { MIN_TOUCH_TARGET } from "../constants";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { CHART_PALETTE } from "../ui/category-glyphs";
+import tokens from "@hamster-ledger/design-tokens/tokens.json";
+import { AppIcon } from "../ui/Icons";
 import { Button, Text, useTheme } from "react-native-paper";
 import {
   allocationRows,
@@ -22,11 +29,17 @@ export function AssetAllocation({
   const [open, setOpen] = useState(false),
     [mode, setMode] = useState("资产"),
     theme = useTheme();
+  const palette = theme.dark ? tokens.chart.categoriesDark : CHART_PALETTE;
+  const hasValuation = totals.balances.some(
+    ({ netMinor }) => netMinor !== undefined,
+  );
+  const amount = (value: number) =>
+    hidden ? "••••" : hasValuation ? "¥" + money(value) : "暂无估值";
   const partial = Boolean(
     totals.missingCurrencies.length || totals.missingBaselines.length,
   );
-  function chart(debt: boolean, onTint = false) {
-    const textStyle = { color: onTint ? "#ffffff" : theme.colors.onSurface };
+  function chart(debt: boolean) {
+    const textStyle = { color: theme.colors.onSurface };
     const total = debt ? totals.liabilities : totals.assets,
       groups = allocationGroups(allocationRows(totals.balances, debt));
     return hidden ? (
@@ -34,13 +47,21 @@ export function AssetAllocation({
     ) : total > 0 ? (
       <>
         <AtlasBand groups={groups} />
-        <Text style={textStyle} variant="bodySmall">
-          {groups
-            .map(
-              (g) => g.label + " " + ((100 * g.value) / total).toFixed(1) + "%",
-            )
-            .join("　")}
-        </Text>
+        <View style={styles.legend}>
+          {groups.map((group, index) => (
+            <View key={group.label} style={styles.legendItem}>
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: palette[index % palette.length] },
+                ]}
+              />
+              <Text variant="bodySmall" style={textStyle}>
+                {group.label} {((group.value / total) * 100).toFixed(1)}%
+              </Text>
+            </View>
+          ))}
+        </View>
         {partial && (
           <Text style={textStyle} variant="bodySmall">
             仅含已估值账户
@@ -57,12 +78,10 @@ export function AssetAllocation({
     <View
       style={{
         backgroundColor: theme.colors.surface,
-        borderColor: theme.colors.outlineVariant,
-        borderWidth: 1,
         paddingHorizontal: 16,
-        paddingVertical: 12,
+        paddingBottom: 10,
         borderRadius: 18,
-        gap: 8,
+        gap: 2,
       }}
     >
       <View
@@ -74,7 +93,7 @@ export function AssetAllocation({
       >
         <Text
           style={{ color: theme.colors.onSurface, fontWeight: "700" }}
-          variant="titleSmall"
+          variant="titleMedium"
           accessibilityRole="header"
         >
           资产构成
@@ -88,59 +107,147 @@ export function AssetAllocation({
           资产分析
         </Button>
       </View>
-      {chart(false, false)}
+      {chart(false)}
       {open && (
-        <FormSheet title="资产分析" onClose={() => setOpen(false)}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-            {["资产", "负债", "净资产"].map((k) => (
-              <Button
-                contentStyle={{ minHeight: MIN_TOUCH_TARGET }}
-                key={k}
-                mode={mode === k ? "contained-tonal" : "text"}
-                accessibilityState={{ selected: k === mode }}
-                onPress={() => setMode(k)}
-              >
-                {k}
-              </Button>
-            ))}
-          </View>
+        <FormSheet
+          bottomSheet
+          title={mode + "分析"}
+          onClose={() => setOpen(false)}
+        >
+          <Segments
+            label="分析口径"
+            items={["资产", "负债", "净资产"].map((value) => ({
+              value,
+              label: value,
+            }))}
+            value={mode}
+            onChange={setMode}
+          />
           {mode === "净资产" ? (
             <>
-              <Text>
-                总资产　{hidden ? "••••" : "¥" + money(totals.assets)}
-              </Text>
-              <Text>
-                总负债　{hidden ? "••••" : "¥" + money(totals.liabilities)}
-              </Text>
-              <Text>
-                资产负债率　
-                {hidden
-                  ? "••••"
-                  : totals.assets && !partial
-                    ? ((100 * totals.liabilities) / totals.assets).toFixed(1) +
-                      "%"
-                    : "—"}
-              </Text>
+              <View style={styles.stat}>
+                <Text accessibilityRole="header" variant="titleMedium">
+                  {partial ? "已估值净资产" : "净资产"}
+                </Text>
+                <Text variant="headlineSmall" style={styles.value}>
+                  {amount(totals.netAssets)}
+                </Text>
+              </View>
+              <View style={styles.stat}>
+                <Text>总资产</Text>
+                <Text style={styles.value}>{amount(totals.assets)}</Text>
+              </View>
+              <View style={styles.stat}>
+                <Text>总负债</Text>
+                <Text style={styles.value}>{amount(totals.liabilities)}</Text>
+              </View>
+              <View style={styles.stat}>
+                <Text>资产负债率</Text>
+                <Text style={styles.value}>
+                  {hidden
+                    ? "••••"
+                    : totals.assets && !partial
+                      ? ((100 * totals.liabilities) / totals.assets).toFixed(
+                          1,
+                        ) + "%"
+                      : "—"}
+                </Text>
+              </View>
+              {partial && (
+                <Text variant="bodySmall">
+                  部分账户缺少估值，暂不计算负债率。
+                </Text>
+              )}
             </>
           ) : (
             <>
+              <View style={styles.stat}>
+                <Text accessibilityRole="header" variant="titleMedium">
+                  {mode === "资产" ? "总资产" : "总负债"}
+                </Text>
+                <Text variant="headlineSmall" style={styles.value}>
+                  {amount(mode === "资产" ? totals.assets : totals.liabilities)}
+                </Text>
+              </View>
               {chart(mode === "负债")}
               {!hidden && (
-                <>
-                  <Text accessibilityRole="header">{mode}账户排行</Text>
-                  {allocationRows(totals.balances, mode === "负债").map((r) => (
-                    <Button
-                      contentStyle={{ minHeight: MIN_TOUCH_TARGET }}
-                      key={r.account.id}
-                      onPress={() => {
-                        setOpen(false);
-                        onAccount(r.account.id);
-                      }}
+                <View>
+                  <View style={styles.stat}>
+                    <Text variant="titleMedium">
+                      {mode === "负债" ? "待还账户" : "账户排行"}
+                    </Text>
+                    <Text
+                      variant="bodySmall"
+                      style={{ color: theme.colors.onSurfaceVariant }}
                     >
-                      {r.account.name}　¥{money(r.value)}
-                    </Button>
-                  ))}
-                </>
+                      折合人民币
+                    </Text>
+                  </View>
+                  {allocationRows(totals.balances, mode === "负债").map(
+                    ({ account, value }, index) => {
+                      const key = accountIcon(account),
+                        Icon = accountGlyphs[key],
+                        tone = accountTone(key, theme.dark);
+                      return (
+                        <Pressable
+                          key={account.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            account.name + "，" + amount(value)
+                          }
+                          style={[
+                            styles.rank,
+                            { borderTopColor: theme.colors.outlineVariant },
+                          ]}
+                          onPress={() => {
+                            setOpen(false);
+                            onAccount(account.id);
+                          }}
+                        >
+                          <View
+                            style={{
+                              backgroundColor: tone.bg,
+                              borderRadius: 12,
+                              padding: 8,
+                            }}
+                          >
+                            <Icon color={tone.fg} size={21} />
+                          </View>
+                          <Text
+                            variant="labelLarge"
+                            style={{ color: theme.colors.onSurfaceVariant }}
+                          >
+                            {index + 1}
+                          </Text>
+                          <View style={{ flex: 1 }}>
+                            <Text variant="titleMedium" numberOfLines={2}>
+                              {account.name}
+                            </Text>
+                            <Text
+                              variant="bodySmall"
+                              style={{ color: theme.colors.onSurfaceVariant }}
+                            >
+                              {account.type}
+                            </Text>
+                          </View>
+                          <Text
+                            variant="titleMedium"
+                            adjustsFontSizeToFit
+                            numberOfLines={1}
+                            style={styles.value}
+                          >
+                            {amount(value)}
+                          </Text>
+                          <AppIcon
+                            name="chevron-right"
+                            size={16}
+                            color={theme.colors.onSurfaceVariant}
+                          />
+                        </Pressable>
+                      );
+                    },
+                  )}
+                </View>
               )}
             </>
           )}
@@ -149,3 +256,32 @@ export function AssetAllocation({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  legend: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  dot: { height: 7, width: 7, borderRadius: 4 },
+
+  stat: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: MIN_TOUCH_TARGET,
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  rank: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 52,
+    gap: 10,
+    paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  value: {
+    fontVariant: ["tabular-nums"],
+    fontWeight: "700",
+    maxWidth: "65%",
+    textAlign: "right",
+  },
+});

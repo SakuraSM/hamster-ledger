@@ -1,4 +1,3 @@
-export const DEFAULT_MONTH = "2026-09";
 export type ToolDestination = {
   section: "books" | "account" | null;
   serial: number;

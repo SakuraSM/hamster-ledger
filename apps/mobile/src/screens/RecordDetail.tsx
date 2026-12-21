@@ -5,7 +5,7 @@ import { TransactionFacts } from "./TransactionFacts";
 import { ReceiptAction } from "./ReceiptAction";
 import { useState } from "react";
 import { Button, Text, Chip, useTheme } from "react-native-paper";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   deleteEntry,
   restoreEntry,
@@ -13,7 +13,7 @@ import {
   type BillRecord,
 } from "@hamster-ledger/core";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
-import { FormSheet } from "../ui/FormSheet";
+import { FormSheet, ConfirmSheet } from "../ui/FormSheet";
 import { ErrorMessage, styles } from "../ui/Screen";
 import { MIN_TOUCH_TARGET } from "../constants";
 interface RecordDetailProps {
@@ -28,13 +28,21 @@ export function RecordDetail({
   onClose,
   onEdit,
 }: RecordDetailProps): React.JSX.Element {
+  const [pendingRemoval, setPendingRemoval] = useState<BillRecord | null>(null);
+  const [showOriginal, setShowOriginal] = useState(false);
   const [error, setError] = useState("");
   const theme = useTheme();
   const current =
     controller.ledger.records.find((item) => item.id === record.id) ?? record;
   const isAmountHidden = Boolean(controller.ledger.preferences?.hideAmounts);
   async function applyRemoval(): Promise<void> {
+    setPendingRemoval(null);
     try {
+      if (
+        pendingRemoval !==
+        controller.ledger.records.find((item) => item.id === current.id)
+      )
+        throw new Error("账单已更新，请核对后重试。");
       await controller.commit(
         current.isDeleted
           ? restoreEntry(controller.ledger, current.id)
@@ -72,7 +80,57 @@ export function RecordDetail({
         { label: "标签", value: current.tags?.join("、") || "无" },
       ];
   return (
-    <FormSheet title="账单详情" onClose={onClose}>
+    <FormSheet
+      footer={
+        <>
+          <ErrorMessage message={error} />
+          <View
+            style={{
+              flexDirection: "row-reverse",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            {!current.isDeleted ? (
+              <View style={{ flex: 1 }}>
+                <ReceiptAction onPress={() => onEdit(current)}>
+                  编辑账单
+                </ReceiptAction>
+              </View>
+            ) : null}
+            <Button
+              style={{ flex: current.isDeleted ? 1 : undefined }}
+              textColor={
+                current.isDeleted ? theme.colors.primary : theme.colors.error
+              }
+              mode="outlined"
+              contentStyle={{ minHeight: MIN_TOUCH_TARGET }}
+              disabled={controller.isSaving}
+              onPress={() => setPendingRemoval(current)}
+            >
+              {current.isDeleted ? "恢复账单" : "移入回收站"}
+            </Button>
+          </View>
+        </>
+      }
+      title="账单详情"
+      onClose={onClose}
+    >
+      {pendingRemoval && (
+        <ConfirmSheet
+          title={pendingRemoval.isDeleted ? "恢复账单？" : "移入回收站？"}
+          message={
+            pendingRemoval.isDeleted
+              ? "恢复后，这笔账单会按原来的入账状态参与统计。"
+              : "同一笔交易的关联流水也会移入回收站，之后可以恢复。"
+          }
+          actionLabel={pendingRemoval.isDeleted ? "确认恢复" : "移入回收站"}
+          destructive={!pendingRemoval.isDeleted}
+          onCancel={() => setPendingRemoval(null)}
+          busy={controller.isSaving}
+          onConfirm={() => void applyRemoval()}
+        />
+      )}
       <View
         style={[
           detailStyles.card,
@@ -149,33 +207,47 @@ export function RecordDetail({
             }
           />
           {Object.keys(current.raw).length ? (
-            <View
-              style={[
-                detailStyles.rawCard,
-                { backgroundColor: theme.colors.surfaceVariant },
-              ]}
-            >
-              <Text variant="titleSmall" style={detailStyles.rawHeading}>
-                原始流水
-              </Text>
-              {Object.entries(current.raw).map(([name, value]) => (
-                <View key={name} style={detailStyles.rawRow}>
-                  <Text
-                    variant="bodySmall"
-                    style={{ color: theme.colors.onSurfaceVariant }}
+            <>
+              <Button
+                icon="receipt"
+                contentStyle={{ minHeight: 48 }}
+                mode="contained-tonal"
+                onPress={() => setShowOriginal(true)}
+              >
+                查看原始流水
+              </Button>
+              {showOriginal && (
+                <FormSheet
+                  title="原始流水"
+                  onClose={() => setShowOriginal(false)}
+                >
+                  <View
+                    style={[
+                      detailStyles.rawCard,
+                      { backgroundColor: theme.colors.surfaceVariant },
+                    ]}
                   >
-                    {name}
-                  </Text>
-                  <Text
-                    variant="bodySmall"
-                    selectable
-                    style={detailStyles.value}
-                  >
-                    {value}
-                  </Text>
-                </View>
-              ))}
-            </View>
+                    {Object.entries(current.raw).map(([name, value]) => (
+                      <View key={name} style={detailStyles.rawRow}>
+                        <Text
+                          variant="bodySmall"
+                          style={{ color: theme.colors.onSurfaceVariant }}
+                        >
+                          {name}
+                        </Text>
+                        <Text
+                          variant="bodySmall"
+                          selectable
+                          style={detailStyles.value}
+                        >
+                          {value}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </FormSheet>
+              )}
+            </>
           ) : null}
         </>
       ) : (
@@ -183,29 +255,6 @@ export function RecordDetail({
           金额、原始流水与凭证已隐藏；编辑时可核对完整信息。
         </Text>
       )}
-      <ErrorMessage message={error} />
-      {!current.isDeleted ? (
-        <ReceiptAction onPress={() => onEdit(current)}>编辑账单</ReceiptAction>
-      ) : null}
-      <Button
-        mode="outlined"
-        contentStyle={{ minHeight: MIN_TOUCH_TARGET }}
-        disabled={controller.isSaving}
-        onPress={() =>
-          current.isDeleted
-            ? void applyRemoval()
-            : Alert.alert(
-                "移入回收站",
-                "同一笔交易的关联流水也会移入回收站，之后可以恢复。",
-                [
-                  { text: "取消", style: "cancel" },
-                  { text: "移入回收站", onPress: () => void applyRemoval() },
-                ],
-              )
-        }
-      >
-        {current.isDeleted ? "恢复账单" : "移入回收站"}
-      </Button>
     </FormSheet>
   );
 }
@@ -223,11 +272,12 @@ const detailStyles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-start",
     gap: 12,
-    paddingVertical: 10,
+    minHeight: 48,
+    paddingVertical: 12,
   },
   value: { flexShrink: 1, textAlign: "right" },
   rawCard: { borderRadius: 12, padding: 12, gap: 6 },
-  rawHeading: { fontWeight: "600", marginBottom: 2 },
+
   rawRow: {
     flexDirection: "row",
     justifyContent: "space-between",

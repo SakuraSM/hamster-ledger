@@ -70,13 +70,6 @@ export function NetworkScreen({
     canManage = currentRole === "owner" || currentRole === "admin";
   return (
     <Screen>
-      <Text
-        variant="headlineLarge"
-        accessibilityRole="header"
-        style={{ fontWeight: "700" }}
-      >
-        家庭与联网账本
-      </Text>
       <ErrorMessage message={manager.error} />
       {manager.message ? (
         <Text accessibilityLiveRegion="polite">{manager.message}</Text>

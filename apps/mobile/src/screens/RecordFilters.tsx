@@ -1,5 +1,4 @@
 import {
-  KINDS,
   UNASSIGNED_ACCOUNT_FILTER,
   type BillRecord,
   type Kind,
@@ -7,6 +6,7 @@ import {
   type ReimbursementState,
 } from "@hamster-ledger/core";
 import type { SplitMember } from "@hamster-ledger/ledger-react";
+import { View } from "react-native";
 import { ChoiceField } from "../ui/ChoiceField";
 import { DateField } from "../ui/DateField";
 export interface FinanceFilter {
@@ -44,7 +44,7 @@ export function RecordFilters({
 }): React.JSX.Element {
   const isAmountHidden = Boolean(ledger.preferences?.hideAmounts);
   return (
-    <>
+    <View>
       <DateField
         label="开始日期"
         value={filter.startDate}
@@ -54,15 +54,6 @@ export function RecordFilters({
         label="结束日期"
         value={filter.endDate}
         onChange={(endDate) => onChange({ ...filter, endDate })}
-      />
-      <ChoiceField
-        label="收支类型"
-        value={filter.kind}
-        onChange={(kind) => onChange({ ...filter, kind: kind as Kind | "" })}
-        options={[
-          { value: "", label: "全部类型" },
-          ...KINDS.map((kind) => ({ value: kind, label: kind })),
-        ]}
       />
       <ChoiceField
         label="处理状态"
@@ -133,6 +124,6 @@ export function RecordFilters({
           { value: "none", label: "非报销支出" },
         ]}
       />
-    </>
+    </View>
   );
 }

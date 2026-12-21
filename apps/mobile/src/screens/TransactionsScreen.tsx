@@ -1,4 +1,5 @@
 import { SavedFilters } from "./SavedFilters";
+import { BalanceSurface } from "../ui/BalanceSurface";
 import {
   useBatchRecords,
   useBookMembers,
@@ -16,7 +17,6 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type ListRenderItemInfo,
@@ -25,6 +25,10 @@ import { useSystemFontScale } from "../hooks/useSystemFontScale";
 import { Searchbar, Text, Checkbox, useTheme } from "react-native-paper";
 import {
   dailyTotals,
+  addDays,
+  cycleRange,
+  ledgerPeriods,
+  formatCurrency,
   money,
   type Source,
   type BillRecord,
@@ -40,12 +44,21 @@ function weekday(date: string): string {
   const day = new Date(`${date}T00:00:00`).getDay();
   return Number.isNaN(day) ? "" : WEEKDAYS[day];
 }
+function periodDates(month: string, startDay: number) {
+  if (!month) return { startDate: "", endDate: "" };
+  const range = cycleRange(month, startDay);
+  return { startDate: range.start, endDate: addDays(range.end, -1) };
+}
 interface TransactionsScreenProps {
+  startInPeriod?: boolean;
+  activeMonth?: string;
   controller: LedgerController;
   onRecord: (record: BillRecord) => void;
 }
 export function TransactionsScreen({
   controller,
+  activeMonth,
+  startInPeriod = false,
   onRecord,
 }: TransactionsScreenProps): React.JSX.Element {
   const restoreOffset = useRef<number | null>(null);
@@ -81,7 +94,24 @@ export function TransactionsScreen({
   );
   const [filtersOpen, setFiltersOpen] = useState(false),
     [batchOpen, setBatchOpen] = useState(false);
-  const [filter, setFilter] = useState<FinanceFilter>(EMPTY_FILTER);
+  const startDay = ledger.preferences?.cycleStartDay ?? 1;
+  const [filter, setFilter] = useState<FinanceFilter>(() =>
+    startInPeriod && activeMonth
+      ? { ...EMPTY_FILTER, ...periodDates(activeMonth, startDay) }
+      : EMPTY_FILTER,
+  );
+  const periods = useMemo(
+    () => (activeMonth ? ledgerPeriods(ledger, activeMonth, activeMonth) : []),
+    [ledger, activeMonth],
+  );
+  const period = periods.find((value) => {
+    const cycle = cycleRange(value, startDay);
+    return (
+      cycle.start === filter.startDate &&
+      addDays(cycle.end, -1) === filter.endDate
+    );
+  });
+  const customDates = Boolean(!period && (filter.startDate || filter.endDate));
   const [query, setQuery] = useState("");
   const [view, setView] = useState("active");
   const [source, setSource] = useState<Source | "">("");
@@ -101,7 +131,7 @@ export function TransactionsScreen({
   const batch = useBatchRecords(controller, records);
   const isAmountHidden = Boolean(ledger.preferences?.hideAmounts);
   const amount = (value: number): string =>
-    isAmountHidden ? "••••" : `¥${money(value)}`;
+    isAmountHidden ? "••••" : formatCurrency({ minor: value, currency: "CNY" });
   function clearFilters(): void {
     setFilter(EMPTY_FILTER);
     setQuery("");
@@ -120,6 +150,16 @@ export function TransactionsScreen({
       ),
     [ledger.records],
   );
+  const extraCount = [
+    source,
+    filter.kind,
+    filter.accountId,
+    filter.category,
+    filter.memberId,
+    filter.reimbursement,
+    filter.status,
+    customDates,
+  ].filter(Boolean).length;
   const selectedIds = useMemo(() => new Set(batch.selected), [batch.selected]);
   const toggleRecord = batch.toggle;
   const hero = heroCardColors(theme);
@@ -211,7 +251,7 @@ export function TransactionsScreen({
     { value: "deleted", label: "回收站" },
   ] as const;
   return (
-    <View style={{ flex: 1, paddingHorizontal: 16 }}>
+    <View style={{ flex: 1, paddingHorizontal: 14 }}>
       <FlatList
         ref={list}
         onContentSizeChange={() => {
@@ -237,15 +277,35 @@ export function TransactionsScreen({
                 {result.error}
               </Text>
             ) : (
-              <View style={[styles.heroCard, { backgroundColor: hero.bg }]}>
+              <BalanceSurface style={styles.heroCard}>
                 <View style={styles.heroHeader}>
-                  <Text
-                    variant="labelLarge"
-                    accessibilityRole="header"
-                    style={{ color: hero.muted }}
-                  >
-                    当前账本 · 本期收支
-                  </Text>
+                  {activeMonth ? (
+                    <ChoiceField
+                      compact
+                      onDark
+                      label="账期"
+                      value={period ?? (customDates ? "custom" : "")}
+                      options={[
+                        { value: "", label: "全部账期" },
+                        ...(customDates
+                          ? [{ value: "custom", label: "自定义日期" }]
+                          : []),
+                        ...periods.map((value) => ({
+                          value,
+                          label: value.replace("-", "年") + "月",
+                        })),
+                      ]}
+                      onChange={(value) => {
+                        if (value === "custom") return;
+                        setFilter({
+                          ...filter,
+                          ...periodDates(value, startDay),
+                        });
+                      }}
+                    />
+                  ) : (
+                    <Text style={{ color: hero.muted }}>全部账期</Text>
+                  )}
                   <View
                     style={[
                       styles.heroCountPill,
@@ -311,16 +371,23 @@ export function TransactionsScreen({
                   </View>
                 </View>
                 <Text variant="bodySmall" style={{ color: hero.muted }}>
-                  净支出已扣退款；待确认、重复、转账及不计收支不计入合计。
+                  {filter.startDate || filter.endDate
+                    ? (filter.startDate || "不限") +
+                      " 至 " +
+                      (filter.endDate || "不限") +
+                      " · "
+                    : ""}
+                  已入账收支，已扣退款
                 </Text>
-              </View>
+              </BalanceSurface>
             )}
             <Searchbar
+              inputStyle={{ fontSize: 14, minHeight: MIN_TOUCH_TARGET }}
               icon="magnify"
               clearIcon="close"
               searchAccessibilityLabel="搜索"
               clearAccessibilityLabel="清空搜索"
-              placeholder="搜索商户、备注、分类、流水号"
+              placeholder="搜索商户、分类、备注"
               accessibilityLabel="搜索账单"
               value={query}
               onChangeText={setQuery}
@@ -373,21 +440,7 @@ export function TransactionsScreen({
                 );
               })}
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterPills}
-            >
-              <ChoiceField
-                compact
-                label="账单来源"
-                value={source}
-                onChange={(value) => setSource(value as Source | "")}
-                options={[
-                  { value: "", label: "全部来源" },
-                  ...sources.map((value) => ({ value, label: value })),
-                ]}
-              />
+            <View style={styles.filterPills}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: filtersOpen }}
@@ -422,7 +475,11 @@ export function TransactionsScreen({
                     fontWeight: filtersOpen ? "700" : "500",
                   }}
                 >
-                  {filtersOpen ? "收起筛选" : "更多筛选"}
+                  {filtersOpen
+                    ? "收起筛选"
+                    : extraCount
+                      ? "筛选 · " + extraCount
+                      : "更多筛选"}
                 </Text>
               </Pressable>
               <Pressable
@@ -462,38 +519,7 @@ export function TransactionsScreen({
                   {batchOpen ? "收起批量整理" : "批量整理"}
                 </Text>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={clearFilters}
-                style={[
-                  styles.filterPill,
-                  {
-                    backgroundColor: theme.colors.surface,
-                    borderColor: theme.colors.outlineVariant,
-                  },
-                ]}
-              >
-                <Text
-                  variant="labelLarge"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  清除全部筛选
-                </Text>
-              </Pressable>
-            </ScrollView>
-            {filtersOpen ? (
-              <RecordFilters
-                ledger={ledger}
-                filter={{ ...filter, status: queryFilter.status }}
-                isTrash={view === "deleted"}
-                members={members}
-                onChange={(value) => {
-                  setFilter(value);
-                  if (view === "pending" && value.status !== "pending")
-                    setView("active");
-                }}
-              />
-            ) : null}
+            </View>
             {batchOpen ? (
               <BatchActions
                 ledger={ledger}
@@ -504,6 +530,13 @@ export function TransactionsScreen({
               />
             ) : null}
             <SavedFilters
+              onKind={(kind) => setFilter({ ...filter, kind: kind || "" })}
+              restoreLast={!startInPeriod}
+              open={filtersOpen}
+              onClose={() => setFiltersOpen(false)}
+              onReset={clearFilters}
+              count={records.length}
+              error={result.error}
               bookId={`native:${controller.mode}`}
               filter={queryFilter}
               position={position}
@@ -517,7 +550,28 @@ export function TransactionsScreen({
                 restoreOffset.current = offset;
                 list.current?.scrollToOffset({ offset, animated: false });
               }}
-            />
+            >
+              <ChoiceField
+                label="账单来源"
+                value={source}
+                onChange={(value) => setSource(value as Source | "")}
+                options={[
+                  { value: "", label: "全部来源" },
+                  ...sources.map((value) => ({ value, label: value })),
+                ]}
+              />
+              <RecordFilters
+                ledger={ledger}
+                filter={{ ...filter, status: queryFilter.status }}
+                isTrash={view === "deleted"}
+                members={members}
+                onChange={(value) => {
+                  setFilter(value);
+                  if (view === "pending" && value.status !== "pending")
+                    setView("active");
+                }}
+              />
+            </SavedFilters>
           </>
         }
         data={records}
@@ -526,7 +580,25 @@ export function TransactionsScreen({
         contentContainerStyle={{ paddingBottom: 100 }}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <Text style={{ padding: 24 }}>没有符合条件的账单。</Text>
+          <View style={{ padding: 24, gap: 8, alignItems: "center" }}>
+            <Text style={{ color: theme.colors.onSurfaceVariant }}>
+              没有符合条件的账单。
+            </Text>
+            {(query || extraCount > 0) && (
+              <Pressable
+                accessibilityRole="button"
+                style={{ minHeight: 48, justifyContent: "center" }}
+                onPress={clearFilters}
+              >
+                <Text
+                  variant="labelLarge"
+                  style={{ color: theme.colors.primary }}
+                >
+                  清空筛选条件
+                </Text>
+              </Pressable>
+            )}
+          </View>
         }
       />
     </View>
@@ -535,11 +607,10 @@ export function TransactionsScreen({
 const styles = StyleSheet.create({
   errorAlert: { marginTop: 12, marginBottom: 8 },
   heroCard: {
-    marginTop: 12,
-    marginBottom: 12,
-    padding: 18,
-    borderRadius: 20,
-    gap: 12,
+    marginTop: 14,
+    marginBottom: 9,
+    paddingBottom: 12,
+    gap: 6,
   },
   heroHeader: {
     flexDirection: "row",
@@ -554,9 +625,10 @@ const styles = StyleSheet.create({
   },
   metrics: { flexDirection: "row", gap: 12 },
   metric: { flex: 1, gap: 2, minWidth: 0 },
-  heroAmount: { fontWeight: "700" },
+  heroAmount: { fontWeight: "700", fontSize: 17 },
   search: {
-    marginBottom: 10,
+    minHeight: MIN_TOUCH_TARGET,
+    marginBottom: 8,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
   },
@@ -565,7 +637,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 4,
     gap: 4,
-    marginBottom: 10,
+    marginBottom: 6,
   },
   tabItem: {
     flex: 1,
@@ -577,6 +649,7 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   filterPills: {
+    flexWrap: "wrap",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -584,9 +657,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   filterPill: {
+    flexGrow: 1,
+    justifyContent: "center",
     minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: 14,
-    borderRadius: 24,
+    paddingHorizontal: 10,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     alignItems: "center",
@@ -598,7 +673,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   dayCardTop: {
-    marginTop: 12,
+    marginTop: 8,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     borderTopWidth: StyleSheet.hairlineWidth,

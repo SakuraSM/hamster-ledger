@@ -11,6 +11,7 @@ export interface BillFilter {
   accountId?: string;
 }
 export interface TransactionsProps {
+  month: string;
   records: BillRecord[];
   controller: LedgerController;
   accounts: AssetAccount[];

@@ -11,9 +11,9 @@ import { usePreferences } from "./hooks/usePreferences";
 import { useAppIdentityScope } from "./hooks/useAppIdentityScope";
 import { AppHeader } from "./components/AppHeader";
 import { IdentityBlockedRecovery } from "./components/IdentityBlockedRecovery";
-import { DEFAULT_MONTH, type PageId, type ToolDestination } from "./app-config";
-const MONTH_KEY_LENGTH = 7;
-import { useEffect, useState } from "react";
+import type { PageId, ToolDestination } from "./app-config";
+import { localNow } from "./platform/browser/runtime";
+import { useEffect, useMemo, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { RecordDetail } from "./components/RecordDetail";
 import { Dialog } from "./components/Dialog";
@@ -26,6 +26,7 @@ import {
   UNASSIGNED_ACCOUNT_FILTER,
   saveEntry,
   cycleMonthForDate,
+  ledgerPeriods,
   deleteEntry,
   pendingReviewCount,
 } from "@hamster-ledger/core";
@@ -42,20 +43,20 @@ export function App(): React.JSX.Element {
       ? "tools"
       : "inbox",
   );
-  const [month, setMonth] = useState(DEFAULT_MONTH);
+  const currentMonth = cycleMonthForDate(
+    localNow(),
+    ledger.preferences?.cycleStartDay ?? 1,
+  );
+  const [month, setMonth] = useState(currentMonth);
   const [toolDestination, setToolDestination] = useState<ToolDestination>({
     section: null,
     serial: 0,
   });
-  const [recordMonth, setRecordMonth] = useState(DEFAULT_MONTH);
+  const [recordMonth, setRecordMonth] = useState(currentMonth);
   useEffect(() => {
-    const selected =
-      mode === "demo"
-        ? DEFAULT_MONTH
-        : new Date().toLocaleDateString("sv-SE").slice(0, MONTH_KEY_LENGTH);
-    setMonth(selected);
-    setRecordMonth(selected);
-  }, [mode]);
+    setMonth(currentMonth);
+    setRecordMonth(currentMonth);
+  }, [mode, currentMonth]);
   const {
     identity,
     selected,
@@ -71,20 +72,14 @@ export function App(): React.JSX.Element {
   const pending =
     pendingReviewCount(ledger) +
     (ledger.aiDrafts?.filter((draft) => draft.state === "pending").length ?? 0);
-  const months = [
-    ...new Set([
-      DEFAULT_MONTH,
-      new Date().toLocaleDateString("sv-SE").slice(0, MONTH_KEY_LENGTH),
-      ...ledger.records.map((record) =>
-        cycleMonthForDate(record.date, ledger.preferences?.cycleStartDay ?? 1),
-      ),
-      ...ledger.records.map((record) => record.date.slice(0, MONTH_KEY_LENGTH)),
-    ]),
-  ]
-    .sort()
-    .reverse();
+  const selectedMonth = page === "transactions" ? recordMonth : month;
+  const months = useMemo(
+    () => ledgerPeriods(ledger, currentMonth, selectedMonth),
+    [ledger, currentMonth, selectedMonth],
+  );
   function navigate(next: PageId): void {
-    if (next === "transactions") setRecordMonth(month);
+    if (next === "transactions" && page !== "transactions")
+      setRecordMonth(month);
     if (next === "tools")
       setToolDestination((current) => ({
         section: null,
@@ -152,7 +147,7 @@ export function App(): React.JSX.Element {
           page={page}
           mode={mode}
           months={months}
-          month={page === "transactions" ? recordMonth : month}
+          month={selectedMonth}
           onMonth={page === "transactions" ? setRecordMonth : setMonth}
           onSettings={() => navigate("tools")}
           onBooks={() => openTools("books")}

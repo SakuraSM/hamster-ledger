@@ -150,7 +150,7 @@ export function ImportPage({
   return (
     <section className="import-page">
       <div className="page-heading">
-        <h1>账单放进来，收支理清楚</h1>
+        <h1>导入账单</h1>
         <p>
           导入到{targetBookName} ·
           原文件在本机解析，开启同步后账本数据会上传你的服务器。

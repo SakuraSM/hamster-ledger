@@ -18,12 +18,14 @@ export function ModelSettingsPanel({
           模型配置由服务端账号管理，密钥加密保存且不回传。不配置时仍可解析文本草稿。
         </Text>
         <TextInput
+          mode="outlined"
           label="OpenAI 兼容地址"
           autoCapitalize="none"
           value={form.draft.endpoint}
           onChangeText={(value) => form.change("endpoint", value)}
         />
         <TextInput
+          mode="outlined"
           label="模型名"
           autoCapitalize="none"
           value={form.draft.model}
@@ -38,6 +40,7 @@ export function ModelSettingsPanel({
           />
         ) : null}
         <TextInput
+          mode="outlined"
           label={form.profile.hasKey ? "替换密钥（留空保留）" : "模型密钥"}
           secureTextEntry
           autoCapitalize="none"

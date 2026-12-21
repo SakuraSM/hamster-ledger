@@ -1,3 +1,7 @@
+import {
+  RecordConflictNotice,
+  type ReloadRecord,
+} from "./RecordConflictNotice";
 import { useState } from "react";
 import { Button, Checkbox, Text } from "react-native-paper";
 import {
@@ -14,11 +18,13 @@ import { ErrorMessage } from "../ui/Screen";
 interface RecordMetadataEditorProps {
   record: BillRecord;
   controller: LedgerController;
+  onReload?: ReloadRecord;
   onClose: () => void;
 }
 export function RecordMetadataEditor({
   record,
   controller,
+  onReload,
   onClose,
 }: RecordMetadataEditorProps): React.JSX.Element {
   const [baseline] = useState(record);
@@ -59,7 +65,28 @@ export function RecordMetadataEditor({
     }
   }
   return (
-    <FormSheet title="分类与账户" onClose={onClose}>
+    <FormSheet
+      footer={
+        <>
+          <ErrorMessage message={error} />
+          <Button
+            mode="contained"
+            loading={controller.isSaving}
+            disabled={controller.isSaving}
+            onPress={() => void save()}
+          >
+            保存修改
+          </Button>
+        </>
+      }
+      title="分类与账户"
+      onClose={onClose}
+    >
+      <RecordConflictNotice
+        ledger={controller.ledger}
+        record={record}
+        onReload={onReload}
+      />
       <Text>{record.merchant} · 保留原始金额和日期</Text>
       <ChoiceField
         label="收支类型"
@@ -103,15 +130,6 @@ export function RecordMetadataEditor({
         status={shouldRemember ? "checked" : "unchecked"}
         onPress={() => setShouldRemember(!shouldRemember)}
       />
-      <ErrorMessage message={error} />
-      <Button
-        mode="contained"
-        loading={controller.isSaving}
-        disabled={controller.isSaving}
-        onPress={() => void save()}
-      >
-        保存修改
-      </Button>
     </FormSheet>
   );
 }

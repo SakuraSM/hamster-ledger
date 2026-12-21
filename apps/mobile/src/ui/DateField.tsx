@@ -1,5 +1,8 @@
+import { useContext } from "react";
+import { GroupedFields } from "./Panel";
 import {
   DATE_PART_WIDTH,
+  MINUTE_TIMESTAMP_LENGTH,
   DATE_KEY_LENGTH,
   MIN_TOUCH_TARGET,
 } from "../constants";
@@ -13,6 +16,7 @@ interface DateFieldProps {
   value: string;
   onChange: (value: string) => void;
   withTime?: boolean;
+  compact?: boolean;
 }
 const ICON_SIZE = 18;
 function formatDate(date: Date): string {
@@ -25,8 +29,10 @@ export function DateField({
   value,
   onChange,
   withTime = false,
+  compact = false,
 }: DateFieldProps): React.JSX.Element {
   const theme = useTheme();
+  const grouped = useContext(GroupedFields);
   function pick(): void {
     Keyboard.dismiss();
     const parsed = new Date((value || localNow()).replace(" ", "T"));
@@ -51,6 +57,31 @@ export function DateField({
     });
   }
   const display = value || "请选择";
+  const isToday =
+    withTime &&
+    value.slice(0, DATE_KEY_LENGTH) === localNow().slice(0, DATE_KEY_LENGTH);
+  const timeLabel = isToday
+    ? "今天 " + value.slice(DATE_KEY_LENGTH + 1, MINUTE_TIMESTAMP_LENGTH)
+    : display;
+  if (compact)
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label + "：" + display.slice(0, 7)}
+        style={{
+          flexDirection: "row",
+          minHeight: 48,
+          alignItems: "center",
+          gap: 4,
+        }}
+        onPress={pick}
+      >
+        <Text style={{ color: "#fff" }}>
+          {display.slice(0, 7).replace("-", " 年 ")} 月
+        </Text>
+        <AppIcon name="chevron-down" size={16} color="#fff" />
+      </Pressable>
+    );
   return (
     <Pressable
       onPress={pick}
@@ -61,19 +92,39 @@ export function DateField({
         styles.row,
         {
           backgroundColor: theme.colors.surface,
+          ...(grouped
+            ? {
+                borderRadius: 0,
+                borderWidth: 0,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                paddingHorizontal: 8,
+              }
+            : {}),
           borderColor: theme.colors.outlineVariant,
         },
       ]}
     >
       <View style={styles.leading}>
-        <AppIcon
-          name="calendar"
-          size={ICON_SIZE}
-          color={theme.colors.onSurfaceVariant}
-        />
+        {withTime && (
+          <View
+            style={{
+              padding: 8,
+              borderRadius: 11,
+              backgroundColor: theme.dark
+                ? theme.colors.surfaceVariant
+                : "#fff0e1",
+            }}
+          >
+            <AppIcon
+              name="calendar"
+              size={ICON_SIZE}
+              color={theme.dark ? theme.colors.primary : "#c86122"}
+            />
+          </View>
+        )}
         <Text
           variant="bodyMedium"
-          style={{ color: theme.colors.onSurfaceVariant }}
+          style={{ color: theme.colors.onSurface, fontWeight: "600" }}
         >
           {label}
         </Text>
@@ -81,10 +132,11 @@ export function DateField({
       <View style={styles.trailing}>
         <Text
           variant="bodyMedium"
-          numberOfLines={1}
+          numberOfLines={2}
+          adjustsFontSizeToFit
           style={[styles.value, { color: theme.colors.onSurface }]}
         >
-          {display}
+          {timeLabel}
         </Text>
         <AppIcon
           name="chevron-right"
@@ -97,12 +149,12 @@ export function DateField({
 }
 const styles = StyleSheet.create({
   row: {
-    minHeight: MIN_TOUCH_TARGET + 4,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    marginBottom: 10,
+
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -118,5 +170,5 @@ const styles = StyleSheet.create({
     gap: 6,
     minWidth: 0,
   },
-  value: { fontWeight: "600", flexShrink: 1, textAlign: "right" },
+  value: { fontWeight: "400", flexShrink: 1, textAlign: "right" },
 });

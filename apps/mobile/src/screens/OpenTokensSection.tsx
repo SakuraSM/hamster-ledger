@@ -26,12 +26,14 @@ export function OpenTokensSection({
       </Text>
       <ErrorMessage message={tokens.error} />
       <TextInput
+        mode="outlined"
         label="令牌名称"
         value={name}
         maxLength={80}
         onChangeText={setName}
       />
       <TextInput
+        mode="outlined"
         label="有效期（1–365 天）"
         value={days}
         keyboardType="number-pad"

@@ -89,7 +89,22 @@ export function RecurringEditor({
     }
   }
   return (
-    <FormSheet title={rule ? "编辑周期规则" : "新增周期规则"} onClose={onClose}>
+    <FormSheet
+      footer={
+        <>
+          <ErrorMessage message={error} />
+          <ReceiptAction
+            disabled={controller.isSaving}
+            loading={controller.isSaving}
+            onPress={() => void save()}
+          >
+            保存规则
+          </ReceiptAction>
+        </>
+      }
+      title={rule ? "编辑周期规则" : "新增周期规则"}
+      onClose={onClose}
+    >
       <TextInput
         accessibilityLabel="规则名称"
         mode="outlined"
@@ -179,14 +194,6 @@ export function RecurringEditor({
         onChangeText={setDescription}
       />
       <Text>打开账本时自动补齐到期账单，月末与闰年沿用账本规则。</Text>
-      <ErrorMessage message={error} />
-      <ReceiptAction
-        disabled={controller.isSaving}
-        loading={controller.isSaving}
-        onPress={() => void save()}
-      >
-        保存规则
-      </ReceiptAction>
     </FormSheet>
   );
 }

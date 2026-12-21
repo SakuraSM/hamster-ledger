@@ -32,6 +32,7 @@ export function ValuationRates({
                   : "缺少汇率，未估值"}
               </Text>
               <TextInput
+                mode="outlined"
                 label={`1 ${currency} 折合人民币`}
                 accessibilityLabel={`1 ${currency} 折合人民币`}
                 value={manual[currency] ?? ""}

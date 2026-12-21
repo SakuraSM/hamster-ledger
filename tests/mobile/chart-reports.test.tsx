@@ -14,6 +14,7 @@ import { ReportDistribution } from "../../apps/mobile/src/screens/ReportDistribu
 import { CashFlowChart } from "../../apps/mobile/src/screens/CashFlowChart";
 import { ReportRecordList } from "../../apps/mobile/src/screens/ReportRecordList";
 
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("react-native", () => ({
   View: ({
     children,

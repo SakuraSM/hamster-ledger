@@ -1,20 +1,17 @@
 import { cycleMonthForDate } from "@hamster-ledger/core";
 import { StatementPanel } from "./StatementPanel";
-import { memo } from "react";
-import { AmountText } from "../ui/AmountText";
+
+import { Segments } from "../ui/Panel";
+import { heroCardColors } from "../ui/category-glyphs";
 import { ExtendedReports } from "./ExtendedReports";
 import { NetWorthReport } from "./NetWorthReport";
 import { ReportDistribution } from "./ReportDistribution";
 import { CashFlowChart } from "./CashFlowChart";
 import { ReportDateControls } from "../ui/ReportDateControls";
-import {
-  DATE_KEY_LENGTH,
-  MIN_TOUCH_TARGET,
-  MONTH_KEY_LENGTH,
-} from "../constants";
-import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Button, Text, SegmentedButtons, useTheme } from "react-native-paper";
+import { DATE_KEY_LENGTH, MONTH_KEY_LENGTH } from "../constants";
+import { memo, useMemo, useState } from "react";
+import { View } from "react-native";
+import { Button, Text, useTheme } from "react-native-paper";
 import {
   reportGroups,
   addDays,
@@ -44,6 +41,7 @@ export const ReportsScreen = memo(function ReportsScreen({
   onBudget,
 }: ReportsScreenProps): React.JSX.Element {
   const theme = useTheme();
+  const hero = heroCardColors(theme);
   const [billView, setBillView] = useState(false);
   const isAmountHidden = Boolean(ledger.preferences?.hideAmounts);
   const amount = (value: number): string =>
@@ -87,49 +85,63 @@ export const ReportsScreen = memo(function ReportsScreen({
   }
   return (
     <Screen>
-      <Text
-        variant="headlineLarge"
-        accessibilityRole="header"
-        style={{ fontWeight: "700" }}
-      >
-        {billView ? "收支账单" : "花在了哪里"}
-      </Text>
-      <Text style={{ color: theme.colors.onSurfaceVariant }}>
-        仅统计已确认收支，转账不计入。
-      </Text>
-      <View style={reportStyles.modes}>
-        <Button
-          mode={billView ? "text" : "contained-tonal"}
-          contentStyle={reportStyles.touch}
-          accessibilityState={{ selected: !billView }}
-          onPress={() => setBillView(false)}
-        >
-          收支分析
-        </Button>
-        <Button
-          mode={billView ? "contained-tonal" : "text"}
-          contentStyle={reportStyles.touch}
-          accessibilityState={{ selected: billView }}
-          onPress={() => setBillView(true)}
-        >
-          收支账单
-        </Button>
-        {onBudget && (
-          <Button contentStyle={reportStyles.touch} onPress={onBudget}>
-            预算管理
-          </Button>
-        )}
-      </View>
-      <ReportDateControls
-        today={localNow().slice(0, DATE_KEY_LENGTH)}
-        start={start}
-        end={end}
-        onChange={changeRange}
+      <Segments
+        label="报表视图"
+        items={[
+          { value: "analysis", label: "收支分析" },
+          { value: "bill", label: "收支账单" },
+          ...(onBudget ? [{ value: "budget", label: "预算管理" }] : []),
+        ]}
+        value={billView ? "bill" : "analysis"}
+        onChange={(value) =>
+          value === "budget" ? onBudget?.() : setBillView(value === "bill")
+        }
       />
-      {start > end ? (
+      {!billView && (
+        <ReportDateControls
+          today={localNow().slice(0, DATE_KEY_LENGTH)}
+          start={start}
+          end={end}
+          cycleStartDay={ledger.preferences?.cycleStartDay}
+          summary={
+            start <= end ? (
+              <View style={{ flexDirection: "row", gap: 8, paddingBottom: 2 }}>
+                {(
+                  [
+                    ["净支出", totals.expense, hero.accent],
+                    ["收入", totals.income, hero.income],
+                    ["结余", totals.net, hero.ink],
+                  ] as const
+                ).map(([label, value, color]) => (
+                  <View key={label} style={{ flex: 1, gap: 3 }}>
+                    <Text variant="bodySmall" style={{ color: hero.muted }}>
+                      {label}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={{
+                        fontWeight: "700",
+                        fontSize: 17,
+                        color,
+                        fontVariant: ["tabular-nums"],
+                      }}
+                    >
+                      {amount(value)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : undefined
+          }
+          onChange={changeRange}
+        />
+      )}
+      {!billView && start > end ? (
         <Text accessibilityLiveRegion="polite">结束日期不能早于开始日期。</Text>
       ) : billView ? (
         <StatementPanel
+          onRecord={onRecord}
           ledger={ledger}
           month={cycleMonthForDate(
             start,
@@ -142,105 +154,32 @@ export const ReportsScreen = memo(function ReportsScreen({
         />
       ) : (
         <>
-          <View
-            style={[
-              reportStyles.summaryCard,
-              {
-                backgroundColor: theme.colors.surface,
-                borderColor: theme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Text
-              variant="labelMedium"
-              style={{ color: theme.colors.onSurfaceVariant }}
-            >
-              本期净支出
-            </Text>
-            <AmountText
-              variant="displaySmall"
-              amount={totals.expense}
-              tone="expense"
-              isMuted={isAmountHidden}
-            >
-              {amount(totals.expense)}
-            </AmountText>
-            <View
-              style={[
-                reportStyles.summaryMetrics,
-                { borderTopColor: theme.colors.outlineVariant },
+          <Segments
+            label="报表筛选"
+            value={dimension === "tag" ? "标签" : kind}
+            items={["支出", "收入", "标签"].map((value) => ({
+              value,
+              label: value,
+            }))}
+            onChange={(value) => {
+              if (value === "标签") setDimension("tag");
+              else {
+                setDimension("category");
+                setKind(value === "支出" ? "支出" : "收入");
+              }
+            }}
+          />
+          {dimension === "tag" && (
+            <Segments
+              label="标签收支"
+              value={kind}
+              items={[
+                { value: "支出", label: "支出" },
+                { value: "收入", label: "收入" },
               ]}
-            >
-              <View style={reportStyles.summaryMetric}>
-                <Text
-                  variant="labelMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  收入
-                </Text>
-                <AmountText
-                  variant="titleLarge"
-                  amount={totals.income}
-                  tone="income"
-                  isMuted={isAmountHidden}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {amount(totals.income)}
-                </AmountText>
-              </View>
-              <View style={reportStyles.summaryMetric}>
-                <Text
-                  variant="labelMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  结余
-                </Text>
-                <AmountText
-                  variant="titleLarge"
-                  amount={totals.net}
-                  tone="neutral"
-                  isMuted={isAmountHidden}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {amount(totals.net)}
-                </AmountText>
-              </View>
-            </View>
-          </View>
-          <SegmentedButtons
-            value={kind}
-            onValueChange={(value) => setKind(value as "支出" | "收入")}
-            buttons={[
-              {
-                value: "支出",
-                label: "支出",
-                labelStyle: reportStyles.segmentLabel,
-              },
-              {
-                value: "收入",
-                label: "收入",
-                labelStyle: reportStyles.segmentLabel,
-              },
-            ]}
-          />
-          <SegmentedButtons
-            value={dimension}
-            onValueChange={(value) => setDimension(value as "category" | "tag")}
-            buttons={[
-              {
-                value: "category",
-                label: "按分类",
-                labelStyle: reportStyles.segmentLabel,
-              },
-              {
-                value: "tag",
-                label: "按标签",
-                labelStyle: reportStyles.segmentLabel,
-              },
-            ]}
-          />
+              onChange={setKind}
+            />
+          )}
           {isAmountHidden ? (
             <Text>金额已隐藏，图表和明细暂不展示。</Text>
           ) : (
@@ -377,23 +316,4 @@ export const ReportsScreen = memo(function ReportsScreen({
       )}
     </Screen>
   );
-});
-const reportStyles = StyleSheet.create({
-  modes: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  touch: { minHeight: MIN_TOUCH_TARGET },
-  segmentLabel: { paddingVertical: 5 },
-  summaryCard: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 8,
-  },
-  summaryMetrics: {
-    flexDirection: "row",
-    gap: 16,
-    paddingTop: 10,
-    marginTop: 4,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  summaryMetric: { flex: 1, gap: 2, minWidth: 0 },
 });

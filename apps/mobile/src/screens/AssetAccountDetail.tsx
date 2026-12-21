@@ -1,3 +1,5 @@
+import { BalanceSurface, MoneyHeadline } from "../ui/BalanceSurface";
+import { heroCardColors } from "../ui/category-glyphs";
 import { DATE_KEY_LENGTH } from "../constants";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -52,6 +54,7 @@ export function AssetAccountDetail({
   onRecord,
 }: AssetAccountDetailProps): React.JSX.Element {
   const theme = useTheme();
+  const hero = heroCardColors(theme);
   const [isHistoryOpen, setHistoryOpen] = useState(false);
   const balance = projectAccountBalance({ account, ledger, through });
   const currency = account.currency ?? "CNY";
@@ -74,48 +77,64 @@ export function AssetAccountDetail({
       )
     : "尚无余额基准";
   return (
-    <FormSheet title={accountLabel} onClose={onClose}>
-      <Text style={{ color: theme.colors.onSurfaceVariant }}>
-        {account.kind === "asset" ? "资产" : "负债"} · {account.type} ·{" "}
-        {currency} / 截至 {through.slice(0, DATE_KEY_LENGTH)}
-        {account.isArchived ? " · 已归档" : ""}
-      </Text>
-      <View style={styles.summary}>
-        <Text style={{ color: theme.colors.onSurfaceVariant }}>{label}</Text>
-        <Text variant="displaySmall" style={styles.mainAmount}>
-          {formattedBalance}
+    <FormSheet
+      title={accountLabel}
+      onClose={onClose}
+      action={
+        <Button
+          compact
+          accessibilityLabel="编辑账户"
+          contentStyle={styles.touch}
+          onPress={onEdit}
+        >
+          编辑
+        </Button>
+      }
+    >
+      <BalanceSurface style={{ paddingTop: 14, gap: 5 }}>
+        <Text style={{ color: hero.muted }}>
+          {account.kind === "asset" ? "资产" : "负债"} · {account.type} ·{" "}
+          {currency} / 截至 {through.slice(0, DATE_KEY_LENGTH)}
+          {account.isArchived ? " · 已归档" : ""}
         </Text>
-        {balance.baseline ? (
-          <View
-            style={[
-              styles.metrics,
-              { borderColor: theme.colors.outlineVariant },
-            ]}
-          >
-            <View style={styles.metric}>
-              <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                余额基准
-              </Text>
-              <Text variant="titleLarge" style={styles.strong}>
-                {amount(balance.baseline.balance)}
-              </Text>
-              <Text variant="bodySmall">{balance.baseline.at}</Text>
+        <View style={styles.summary}>
+          <Text style={{ color: hero.muted }}>{label}</Text>
+          <MoneyHeadline color={hero.ink} value={formattedBalance} />
+          {balance.baseline ? (
+            <View style={[styles.metrics, { borderColor: hero.divider }]}>
+              <View style={styles.metric}>
+                <Text style={{ color: hero.muted }}>余额基准</Text>
+                <Text
+                  variant="titleLarge"
+                  style={[styles.strong, { color: hero.ink }]}
+                >
+                  {amount(balance.baseline.balance)}
+                </Text>
+                <Text variant="bodySmall" style={{ color: hero.muted }}>
+                  {balance.baseline.at}
+                </Text>
+              </View>
+              <View style={styles.metric}>
+                <Text style={{ color: hero.muted }}>已确认变动</Text>
+                <Text
+                  variant="titleLarge"
+                  style={[styles.strong, { color: hero.ink }]}
+                >
+                  {!isAmountHidden && balance.change >= 0 ? "+" : ""}
+                  {amount(balance.change)}
+                </Text>
+                <Text variant="bodySmall" style={{ color: hero.muted }}>
+                  {balance.movementCount} 笔
+                </Text>
+              </View>
             </View>
-            <View style={styles.metric}>
-              <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                已确认变动
-              </Text>
-              <Text variant="titleLarge" style={styles.strong}>
-                {!isAmountHidden && balance.change >= 0 ? "+" : ""}
-                {amount(balance.change)}
-              </Text>
-              <Text variant="bodySmall">{balance.movementCount} 笔</Text>
-            </View>
-          </View>
-        ) : (
-          <Text>该估值日之前没有余额基准，可校准余额建立基准。</Text>
-        )}
-      </View>
+          ) : (
+            <Text style={{ color: hero.ink }}>
+              该估值日之前没有余额基准，可校准余额建立基准。
+            </Text>
+          )}
+        </View>
+      </BalanceSurface>
       <AssetAccountContext
         account={account}
         rate={rate}
@@ -123,40 +142,30 @@ export function AssetAccountDetail({
         isAmountHidden={isAmountHidden}
         onManageRates={onManageRates}
       />
-      <Text
-        variant="bodySmall"
-        style={{ color: theme.colors.onSurfaceVariant }}
-      >
-        仅计入基准之后的已确认流水，不重复累计。
-      </Text>
-      {!account.isArchived && account.kind === "liability" ? (
+      <View style={{ flexDirection: "row", gap: 10 }}>
         <Button
-          mode="contained"
+          style={{ flex: 1, borderRadius: 14 }}
+          mode="contained-tonal"
           contentStyle={styles.touch}
-          onPress={onTransfer}
+          onPress={onCalibrate}
         >
-          {account.type === "信用卡" ? "记录信用卡还款" : "记录还款"}
+          核对实际余额
         </Button>
-      ) : null}
-      <Button
-        mode={account.kind === "asset" ? "contained" : "outlined"}
-        contentStyle={styles.touch}
-        onPress={onCalibrate}
-      >
-        核对实际余额
-      </Button>
-      {!account.isArchived && account.kind === "asset" ? (
-        <Button
-          mode="outlined"
-          contentStyle={styles.touch}
-          onPress={onTransfer}
-        >
-          账户转账
-        </Button>
-      ) : null}
-      <Button contentStyle={styles.touch} onPress={onEdit}>
-        编辑账户
-      </Button>
+        {!account.isArchived && (
+          <Button
+            style={{ flex: 1, borderRadius: 14 }}
+            mode="contained"
+            contentStyle={styles.touch}
+            onPress={onTransfer}
+          >
+            {account.kind === "asset"
+              ? "账户转账"
+              : account.type === "信用卡"
+                ? "记录信用卡还款"
+                : "记录还款"}
+          </Button>
+        )}
+      </View>
       {isAmountHidden ? (
         <Button contentStyle={styles.touch} onPress={onReveal}>
           显示资产金额后查看明细
@@ -234,14 +243,13 @@ export function AssetAccountDetail({
 
 const styles = StyleSheet.create({
   summary: { gap: 8 },
-  mainAmount: { fontWeight: "800", fontVariant: ["tabular-nums"] },
+
   metrics: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 16,
-    paddingVertical: 16,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   metric: { flexGrow: 1, gap: 4 },
   strong: { fontWeight: "700" },

@@ -35,6 +35,7 @@ export function EntryMoneyFields({
         onChange={(value) => change("accountId", value)}
       />
       <TextInput
+        mode="outlined"
         label={`原币金额（${currency}）`}
         value={draft.amount}
         keyboardType="decimal-pad"
@@ -43,6 +44,7 @@ export function EntryMoneyFields({
       {currency !== "CNY" ? (
         <>
           <TextInput
+            mode="outlined"
             label={`1 ${currency} 折合人民币`}
             value={draft.rate}
             keyboardType="decimal-pad"
@@ -79,6 +81,7 @@ export function EntryMoneyFields({
             onChange={(value) => change("destinationId", value)}
           />
           <TextInput
+            mode="outlined"
             label={`实际转入金额（${destinationCurrency}）`}
             placeholder={
               currency === destinationCurrency
@@ -91,6 +94,7 @@ export function EntryMoneyFields({
           />
           {destinationCurrency !== currency && destinationCurrency !== "CNY" ? (
             <TextInput
+              mode="outlined"
               label={`转入汇率：1 ${destinationCurrency} 折合人民币`}
               value={draft.destinationRate}
               keyboardType="decimal-pad"

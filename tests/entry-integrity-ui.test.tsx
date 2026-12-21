@@ -72,6 +72,30 @@ it("uses a renamed default category for a new bill and deducts its category budg
   expect(saved?.records[0].category).toBe("吃饭");
   expect(saved && budgetProgress(saved, "2026-09")[0].spent).toBe(4200);
 });
+it("saves a quick expense using the chosen category when the transaction name is blank", async () => {
+  const saved = vi.fn();
+  render(
+    <EntryEditor
+      ledger={EMPTY_LEDGER}
+      date="2026-12-02"
+      onClose={vi.fn()}
+      onSave={saved}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "交通" }));
+  const amount = screen.getByRole("textbox", { name: "金额（元）" });
+  expect(document.activeElement).toBe(amount);
+  fireEvent.change(amount, { target: { value: "4.50" } });
+  await act(async () => fireEvent.click(screen.getByText("保存账单")));
+  expect(saved).toHaveBeenCalledWith(
+    expect.objectContaining({
+      merchant: "交通",
+      category: "交通",
+      amount: 450,
+      kind: "支出",
+    }),
+  );
+});
 it("keeps the remote amount and the local draft when saving a stale open editor", async () => {
   const initial = saveEntry(EMPTY_LEDGER, entry);
   const remote = saveEntry(initial, { ...entry, amount: 20000 });

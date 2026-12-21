@@ -11,7 +11,11 @@ import {
 import { createDemoLedger } from "@hamster-ledger/fixtures";
 import type { AssetAccount, Ledger } from "@hamster-ledger/core";
 import { AssetTransfer } from "../../apps/mobile/src/screens/AssetTransfer";
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
     children,
@@ -27,16 +31,18 @@ vi.mock("react-native-paper", () => ({
     </button>
   ),
   TextInput: ({
+    accessibilityLabel,
     label,
     value,
     onChangeText,
   }: {
-    label: string;
+    accessibilityLabel?: string;
+    label?: string;
     value: string;
     onChangeText: (value: string) => void;
   }) => (
     <label>
-      {label}
+      {accessibilityLabel ?? label}
       <input
         value={value}
         onChange={(event) => onChangeText(event.currentTarget.value)}
@@ -85,7 +91,18 @@ vi.mock("../../apps/mobile/src/ui/DateField", () => ({
   DateField: () => <span>交易时间</span>,
 }));
 vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
-  FormSheet: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  FormSheet: ({
+    children,
+    footer,
+  }: {
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
+    <main>
+      {children}
+      {footer}
+    </main>
+  ),
 }));
 vi.mock("../../apps/mobile/src/ui/Screen", () => ({
   ErrorMessage: ({ message }: { message: string }) => <span>{message}</span>,
@@ -119,7 +136,7 @@ it("requires a chosen funding asset and records card repayment as a transfer", a
   fireEvent.change(screen.getByLabelText("还款金额（CNY）"), {
     target: { value: "10" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "确认记录还款" }));
+  fireEvent.click(screen.getByRole("button", { name: "预览还款" }));
   await waitFor(() =>
     expect(screen.getByText("请先添加并选择收付款账户。")).toBeTruthy(),
   );
@@ -131,6 +148,8 @@ it("requires a chosen funding asset and records card repayment as a transfer", a
   expect(
     (screen.getByLabelText("还款金额（CNY）") as HTMLInputElement).value,
   ).toBe("10");
+  fireEvent.click(screen.getByRole("button", { name: "预览还款" }));
+  expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认记录还款" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   const result: Ledger = onSave.mock.calls[0][0];
@@ -172,6 +191,8 @@ it("allows a liability as the source of a general transfer", async () => {
   fireEvent.change(screen.getByLabelText("转出金额（CNY）"), {
     target: { value: "10" },
   });
+  fireEvent.click(screen.getByRole("button", { name: "预览转账" }));
+  expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认转账" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   const result: Ledger = onSave.mock.calls[0][0];
@@ -233,6 +254,8 @@ it("clears a stale foreign received amount when the transfer accounts change", a
   fireEvent.change(screen.getByLabelText("转出账户"), {
     target: { value: cnySource.id },
   });
+  fireEvent.click(screen.getByRole("button", { name: "预览转账" }));
+  expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认转账" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   const result: Ledger = onSave.mock.calls[0][0];
@@ -297,6 +320,8 @@ it("keeps the received amount and rate when reselecting the same accounts", asyn
     (screen.getByLabelText("转入汇率：1 USD 折合人民币") as HTMLInputElement)
       .value,
   ).toBe("7.2");
+  fireEvent.click(screen.getByRole("button", { name: "预览转账" }));
+  expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认转账" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   const result: Ledger = onSave.mock.calls[0][0];
@@ -334,7 +359,7 @@ it("requires both real accounts before saving a general transfer", async () => {
   fireEvent.change(screen.getByLabelText("转出金额（CNY）"), {
     target: { value: "10" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "确认转账" }));
+  fireEvent.click(screen.getByRole("button", { name: "预览转账" }));
   await waitFor(() =>
     expect(screen.getByText("请先添加并选择收付款账户。")).toBeTruthy(),
   );
@@ -342,7 +367,7 @@ it("requires both real accounts before saving a general transfer", async () => {
   fireEvent.change(screen.getByLabelText("转出账户"), {
     target: { value: source.id },
   });
-  fireEvent.click(screen.getByRole("button", { name: "确认转账" }));
+  fireEvent.click(screen.getByRole("button", { name: "预览转账" }));
   await waitFor(() =>
     expect(screen.getByText("请选择转入账户。")).toBeTruthy(),
   );
@@ -350,6 +375,8 @@ it("requires both real accounts before saving a general transfer", async () => {
   fireEvent.change(screen.getByLabelText("转入账户"), {
     target: { value: destination.id },
   });
+  fireEvent.click(screen.getByRole("button", { name: "预览转账" }));
+  expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认转账" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   const result: Ledger = onSave.mock.calls[0][0];

@@ -1,3 +1,8 @@
+import {
+  RecordConflictNotice,
+  type ReloadRecord,
+} from "./RecordConflictNotice";
+import { Panel } from "../ui/Panel";
 import { ReceiptAction } from "./ReceiptAction";
 import { useState, type ReactNode } from "react";
 import { Checkbox, TextInput } from "react-native-paper";
@@ -31,6 +36,7 @@ export function AdvancedEntryEditor({
   accountCurrency,
   requiresTypeConfirmation = false,
   onSave,
+  onReload,
   onClose,
 }: {
   ledger: Ledger;
@@ -42,6 +48,7 @@ export function AdvancedEntryEditor({
   accountCurrency?: "CNY";
   requiresTypeConfirmation?: boolean;
   onSave: (ledger: Ledger, date: string) => Promise<void>;
+  onReload?: ReloadRecord;
   onClose: () => void;
 }): React.JSX.Element {
   const [isTypeConfirmed, setTypeConfirmed] = useState(
@@ -62,100 +69,118 @@ export function AdvancedEntryEditor({
   const { draft, change } = form;
   return (
     <FormSheet
+      footer={
+        <>
+          <ErrorMessage message={form.error} />
+          <ReceiptAction
+            loading={form.isBusy}
+            disabled={form.isBusy || !isTypeConfirmed}
+            onPress={() => void form.save()}
+          >
+            保存完整交易
+          </ReceiptAction>
+        </>
+      }
       title={record ? "编辑完整交易" : "完整交易记账"}
       onClose={onClose}
       hasUnsavedChanges
     >
-      {intro}
-      <ChoiceField
-        label="交易类型"
-        value={isTypeConfirmed ? draft.type : ""}
-        options={TRANSACTION_TYPES.map((value) => ({
-          value,
-          label: TRANSACTION_LABELS[value],
-        }))}
-        onChange={(value) => {
-          change("type", value as typeof draft.type);
-          setTypeConfirmed(true);
-        }}
-      />
-      <TextInput
-        label="商户 / 交易名称"
-        value={draft.merchant}
-        onChangeText={(value) => change("merchant", value)}
-      />
-      <DateField
-        label="交易时间"
-        value={draft.date}
-        withTime
-        onChange={(value) => change("date", value)}
-      />
-      <ChoiceField
-        label="分类"
-        value={draft.category}
-        options={[...new Set([draft.category, ...categoryNames(ledger)])]
-          .filter(Boolean)
-          .map((value) => ({ value, label: value }))}
-        onChange={(value) => change("category", value)}
-      />
-      <EntryMoneyFields
-        form={form}
+      <RecordConflictNotice
         ledger={ledger}
-        accountCurrency={accountCurrency}
+        record={record}
+        onReload={onReload}
       />
-      {["refund", "reimburse"].includes(draft.type) ? (
+      {intro}
+      <Panel title="交易信息">
         <ChoiceField
-          label="关联原支出"
-          value={draft.relatedId}
-          options={[
-            {
-              value: "",
-              label: draft.type === "reimburse" ? "请选择原支出" : "不关联",
-            },
-            ...ledger.records
-              .filter(
-                (item) =>
-                  item.kind === "支出" &&
-                  !item.isDeleted &&
-                  item.status === "confirmed",
-              )
-              .map((item, index) => ({
-                value: item.id,
-                label: ledger.preferences?.hideAmounts
-                  ? `原支出 ${index + 1}`
-                  : `${item.date.slice(0, 10)} · ${item.merchant} · ¥${(item.amount / 100).toFixed(2)}`,
-              })),
-          ]}
-          onChange={(value) => change("relatedId", value)}
+          label="交易类型"
+          value={isTypeConfirmed ? draft.type : ""}
+          options={TRANSACTION_TYPES.map((value) => ({
+            value,
+            label: TRANSACTION_LABELS[value],
+          }))}
+          onChange={(value) => {
+            change("type", value as typeof draft.type);
+            setTypeConfirmed(true);
+          }}
         />
-      ) : null}
-      {draft.type === "expense" ? (
-        <Checkbox.Item
-          label="这笔支出需要报销"
-          status={draft.isReimbursable ? "checked" : "unchecked"}
-          onPress={() => change("isReimbursable", !draft.isReimbursable)}
+        <TextInput
+          mode="outlined"
+          label="商户 / 交易名称"
+          value={draft.merchant}
+          onChangeText={(value) => change("merchant", value)}
         />
-      ) : null}
+        <DateField
+          label="交易时间"
+          value={draft.date}
+          withTime
+          onChange={(value) => change("date", value)}
+        />
+        <ChoiceField
+          label="分类"
+          value={draft.category}
+          options={[...new Set([draft.category, ...categoryNames(ledger)])]
+            .filter(Boolean)
+            .map((value) => ({ value, label: value }))}
+          onChange={(value) => change("category", value)}
+        />
+      </Panel>
+      <Panel title="金额与账户">
+        <EntryMoneyFields
+          form={form}
+          ledger={ledger}
+          accountCurrency={accountCurrency}
+        />
+        {["refund", "reimburse"].includes(draft.type) ? (
+          <ChoiceField
+            label="关联原支出"
+            value={draft.relatedId}
+            options={[
+              {
+                value: "",
+                label: draft.type === "reimburse" ? "请选择原支出" : "不关联",
+              },
+              ...ledger.records
+                .filter(
+                  (item) =>
+                    item.kind === "支出" &&
+                    !item.isDeleted &&
+                    item.status === "confirmed",
+                )
+                .map((item, index) => ({
+                  value: item.id,
+                  label: ledger.preferences?.hideAmounts
+                    ? `原支出 ${index + 1}`
+                    : `${item.date.slice(0, 10)} · ${item.merchant} · ¥${(item.amount / 100).toFixed(2)}`,
+                })),
+            ]}
+            onChange={(value) => change("relatedId", value)}
+          />
+        ) : null}
+        {draft.type === "expense" ? (
+          <Checkbox.Item
+            label="这笔支出需要报销"
+            status={draft.isReimbursable ? "checked" : "unchecked"}
+            onPress={() => change("isReimbursable", !draft.isReimbursable)}
+          />
+        ) : null}
+      </Panel>
       <EntrySplitFields form={form} members={members} />
-      <TextInput
-        label="备注"
-        value={draft.description}
-        multiline
-        onChangeText={(value) => change("description", value)}
-      />
-      <TextInput
-        label="标签（逗号分隔）"
-        value={draft.tags}
-        onChangeText={(value) => change("tags", value)}
-      />
-      <ErrorMessage message={form.error} />
-      <ReceiptAction
-        loading={form.isBusy}
-        disabled={form.isBusy || !isTypeConfirmed}
-        onPress={() => void form.save()}
-      >
-        保存完整交易
-      </ReceiptAction>
+      <Panel>
+        <TextInput
+          mode="outlined"
+          label="备注"
+          value={draft.description}
+          multiline
+          onChangeText={(value) => change("description", value)}
+        />
+        <TextInput
+          mode="outlined"
+          label="标签（逗号分隔）"
+          value={draft.tags}
+          onChangeText={(value) => change("tags", value)}
+        />
+      </Panel>
     </FormSheet>
   );
 }

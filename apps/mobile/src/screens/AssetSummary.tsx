@@ -4,27 +4,28 @@ import { StyleSheet, View } from "react-native";
 import { Button, IconButton, Text, useTheme } from "react-native-paper";
 import { money } from "@hamster-ledger/core";
 import type { AssetSummaryController } from "@hamster-ledger/ledger-react";
+import { BalanceSurface, MoneyHeadline } from "../ui/BalanceSurface";
 import { heroCardColors } from "../ui/category-glyphs";
 
 interface AssetSummaryProps {
   trend?: ReactNode;
   valuationDate: string;
+  currentYear?: string;
   totals: AssetSummaryController["totals"];
   comparison: AssetSummaryController["comparison"];
   isAmountHidden: boolean;
   onShowValuation: () => void;
   onToggleAmounts: () => void;
-  onAdd: () => void;
 }
 export function AssetSummary({
   valuationDate,
+  currentYear,
   trend,
   totals,
   comparison,
   isAmountHidden,
   onShowValuation,
   onToggleAmounts,
-  onAdd,
 }: AssetSummaryProps): React.JSX.Element {
   const theme = useTheme();
   const hero = heroCardColors(theme);
@@ -37,81 +38,47 @@ export function AssetSummary({
     hasValuation ? (isAmountHidden ? "••••" : `¥${money(minor)}`) : "暂无估值";
   return (
     <>
-      <View style={styles.header}>
-        <View style={styles.headerTitle}>
-          <Text
-            variant="headlineMedium"
-            accessibilityRole="header"
-            style={styles.strong}
-          >
-            资产
-          </Text>
-          <Button
-            compact
-            icon="chevron-right"
-            contentStyle={styles.touch}
-            onPress={onShowValuation}
-          >
-            截至 {valuationDate}
-          </Button>
-        </View>
-        <Button
-          mode="contained-tonal"
-          icon="plus"
-          contentStyle={styles.touch}
-          onPress={onAdd}
-        >
-          账户
-        </Button>
-      </View>
-      <View
-        style={[
-          styles.summary,
-          {
-            backgroundColor: hero.bg,
-          },
-        ]}
-      >
-        <View style={styles.summaryHeading}>
-          <Text style={{ color: hero.muted }}>
-            {totals.missingCurrencies.length || totals.missingBaselines.length
-              ? "已估值净资产"
-              : "当前净资产"}
-          </Text>
-          <IconButton
-            icon={isAmountHidden ? "eye-off-outline" : "eye-outline"}
-            size={20}
-            iconColor={hero.muted}
-            style={{
-              width: MIN_TOUCH_TARGET,
-              height: MIN_TOUCH_TARGET,
-              margin: 0,
-            }}
-            accessibilityLabel={
-              isAmountHidden ? "显示资产金额" : "隐藏资产金额"
-            }
-            onPress={onToggleAmounts}
-          />
-        </View>
+      <BalanceSurface style={styles.summary}>
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            flexWrap: "wrap",
+            gap: 6,
           }}
         >
-          <Text
-            variant="displaySmall"
-            style={[styles.mainAmount, { color: hero.ink }]}
-          >
-            {amount(totals.netAssets)}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <View style={styles.summaryHeading}>
+              <Text style={{ color: hero.muted }}>
+                {totals.missingCurrencies.length ||
+                totals.missingBaselines.length
+                  ? "已估值净资产"
+                  : "当前净资产"}
+              </Text>
+              <IconButton
+                icon={isAmountHidden ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                iconColor={hero.muted}
+                style={{
+                  width: MIN_TOUCH_TARGET,
+                  height: MIN_TOUCH_TARGET,
+                  margin: 0,
+                }}
+                accessibilityLabel={
+                  isAmountHidden ? "显示资产金额" : "隐藏资产金额"
+                }
+                onPress={onToggleAmounts}
+              />
+            </View>
+            <MoneyHeadline color={hero.ink} value={amount(totals.netAssets)} />
+          </View>
           {trend}
         </View>
         <View style={[styles.metrics, { borderColor: hero.divider }]}>
           <View style={styles.metric}>
-            <Text style={{ color: hero.muted }}>总资产</Text>
+            <Text variant="bodySmall" style={{ color: hero.muted }}>
+              总资产
+            </Text>
             <Text
               variant="titleMedium"
               style={[styles.strong, { color: hero.ink }]}
@@ -119,8 +86,19 @@ export function AssetSummary({
               {amount(totals.assets)}
             </Text>
           </View>
-          <View style={styles.metric}>
-            <Text style={{ color: hero.muted }}>总负债</Text>
+          <View
+            style={[
+              styles.metric,
+              {
+                paddingLeft: 16,
+                borderLeftWidth: 1,
+                borderColor: hero.divider,
+              },
+            ]}
+          >
+            <Text variant="bodySmall" style={{ color: hero.muted }}>
+              总负债
+            </Text>
             <Text
               variant="titleMedium"
               style={[styles.strong, { color: hero.accent }]}
@@ -129,16 +107,50 @@ export function AssetSummary({
             </Text>
           </View>
         </View>
-        <Text variant="titleMedium" style={{ color: hero.ink }}>
-          本月变化{" "}
-          {comparison.netChange === null
-            ? "暂无可比数据"
-            : `${!isAmountHidden && comparison.netChange >= 0 ? "+" : ""}${amount(comparison.netChange)}`}
-        </Text>
-        <Text variant="bodySmall" style={{ color: hero.muted }}>
-          对比 {comparison.previousDate} · 含余额校准与估值变化
-        </Text>
-      </View>
+        <View style={styles.change}>
+          <Text variant="labelMedium" style={{ color: hero.muted }}>
+            本月变化
+          </Text>
+          <Text
+            variant="labelMedium"
+            style={[
+              styles.strong,
+              {
+                color:
+                  comparison.netChange === null || isAmountHidden
+                    ? hero.ink
+                    : comparison.netChange >= 0
+                      ? hero.income
+                      : hero.accent,
+              },
+            ]}
+          >
+            {comparison.netChange === null
+              ? "暂无可比数据"
+              : `${!isAmountHidden && comparison.netChange >= 0 ? "+" : ""}${amount(comparison.netChange)}`}
+          </Text>
+          <Button
+            compact
+            textColor={hero.muted}
+            onPress={onShowValuation}
+            accessibilityLabel={
+              "截至 " +
+              valuationDate +
+              "，对比 " +
+              comparison.previousDate +
+              "，更改估值日期"
+            }
+            style={{ marginLeft: "auto", marginRight: -6 }}
+            labelStyle={{ fontSize: 12, marginHorizontal: 6 }}
+            contentStyle={styles.touch}
+          >
+            截至{" "}
+            {currentYear === valuationDate.slice(0, 4)
+              ? valuationDate.slice(5).replace("-", "月") + "日"
+              : valuationDate}
+          </Button>
+        </View>
+      </BalanceSurface>
       {totals.missingCurrencies.length ? (
         <Text accessibilityRole="alert">
           {totals.missingCurrencies.join("、")} 缺少汇率；合计仅含已估值账户。
@@ -162,34 +174,27 @@ export function AssetSummary({
   );
 }
 const styles = StyleSheet.create({
-  header: {
+  summary: { paddingBottom: 0, paddingHorizontal: 16, paddingTop: 2 },
+  change: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     flexWrap: "wrap",
     gap: 8,
-  },
-  headerTitle: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
-  summary: {
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    borderRadius: 20,
   },
   summaryHeading: {
     flexDirection: "row",
     alignItems: "center",
-    marginLeft: -4,
+    marginBottom: -8,
   },
-  mainAmount: { fontWeight: "800", fontVariant: ["tabular-nums"] },
+
   metrics: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 16,
-    paddingVertical: 8,
+    gap: 8,
+    paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  metric: { flexGrow: 1, gap: 2 },
-  strong: { fontWeight: "700" },
+  metric: { flex: 1, gap: 2 },
+  strong: { fontWeight: "700", fontVariant: ["tabular-nums"] },
   touch: { minHeight: MIN_TOUCH_TARGET },
 });

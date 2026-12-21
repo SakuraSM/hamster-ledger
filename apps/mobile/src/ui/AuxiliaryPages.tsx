@@ -28,7 +28,7 @@ interface AuxiliaryPagesProps {
 export function auxiliaryPageTitle(tool: AppTool): string {
   if (tool === "overview-home") return "收支总览";
   if (tool === "reports-home") return "收支报表";
-  if (tool === "tools-home") return "工具与设置";
+  if (tool === "tools-home") return "工具";
   return TOOLS.find((item) => item.key === tool)?.title ?? "更多功能";
 }
 export function AuxiliaryPages({
@@ -47,6 +47,9 @@ export function AuxiliaryPages({
   if (tool === "tools-home")
     return (
       <ToolsScreen
+        bookName={
+          controller.books.find((book) => book.id === controller.mode)?.name
+        }
         onSelect={onOpen}
         ledger={controller.ledger}
         onAssets={onAssets}

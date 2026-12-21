@@ -114,9 +114,18 @@ vi.mock("../../apps/mobile/src/ui/ChoiceField", () => ({
   ),
 }));
 vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
-  FormSheet: ({ title, children }: { title: string; children: ReactNode }) => (
+  FormSheet: ({
+    title,
+    children,
+    footer,
+  }: {
+    title: string;
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
     <section role="dialog" aria-label={title}>
       {children}
+      {footer}
     </section>
   ),
 }));

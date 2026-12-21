@@ -1,12 +1,12 @@
 import { UnstyledButton, Button } from "@mantine/core";
 const PERCENT_SCALE = 100;
-const MONTH_START = 5;
 const CATEGORY_LIMIT = 4;
 import { DailyChart } from "./DailyChart";
 import {
   type BillRecord,
   type AssetAccount,
   type Category,
+  addDays,
   money,
   summarize,
   cycleRange,
@@ -65,26 +65,12 @@ export function Overview({
   const recent = [...records]
     .sort((left, right) => right.date.localeCompare(left.date))
     .slice(0, MAX_RECENT_ROWS);
-  const monthName = [
-    "一",
-    "二",
-    "三",
-    "四",
-    "五",
-    "六",
-    "七",
-    "八",
-    "九",
-    "十",
-    "十一",
-    "十二",
-  ][Number(month.slice(MONTH_START)) - 1];
   return (
     <div className="overview-page">
       <section className="page-heading">
-        <h1>{monthName}月，收支一目了然</h1>
+        <h1>收支总览</h1>
         <p>
-          账期 {range.start} 至 {range.end}（不含结束日）
+          账期 {range.start} 至 {addDays(range.end, -1)}
         </p>
       </section>
       <section className="summary" aria-label="月度收支">

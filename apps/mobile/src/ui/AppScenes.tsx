@@ -7,6 +7,10 @@ import type { AppTool } from "./AuxiliaryPages";
 
 export function AppScenes({
   route,
+  month,
+  onMonth,
+  onBills,
+  billRequest,
   controller,
   onRecord,
   onReview,
@@ -14,6 +18,10 @@ export function AppScenes({
   onOpen,
 }: {
   route: { key: string };
+  month: string;
+  onMonth: (value: string) => void;
+  onBills: () => void;
+  billRequest: number;
   onBudget: (month: string) => void;
   controller: LedgerController;
   onRecord: (record: BillRecord) => void;
@@ -29,11 +37,14 @@ export function AppScenes({
         onPayment={() => onOpen("payment-inbox")}
         onImport={() => onOpen("import")}
         onLater={() => onOpen("overview-home")}
+        dashboard={{ month, onMonth, onBills, onRecord, onOpen }}
       />
     ),
     records: (
       <TransactionsScreen
-        key={controller.mode}
+        activeMonth={month}
+        startInPeriod={billRequest > 0}
+        key={`${controller.mode}:${billRequest}`}
         controller={controller}
         onRecord={onRecord}
       />

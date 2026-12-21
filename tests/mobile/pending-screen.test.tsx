@@ -6,6 +6,12 @@ import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { DEFAULT_PREFERENCES, type Ledger } from "@hamster-ledger/core";
 import { PendingScreen } from "../../apps/mobile/src/screens/PendingScreen";
 
+vi.mock("../../apps/mobile/src/ui/ChoiceField", () => ({
+  ChoiceField: () => null,
+}));
+vi.mock("../../apps/mobile/src/platform/runtime", () => ({
+  localNow: () => "2026-12-12 10:00:00",
+}));
 vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,

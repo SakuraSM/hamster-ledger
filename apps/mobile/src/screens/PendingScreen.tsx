@@ -1,6 +1,5 @@
-import { ImageBackground, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button, Text, useTheme } from "react-native-paper";
-import tokens from "@hamster-ledger/design-tokens/tokens.json";
 import {
   pendingReviewCount,
   pendingPreviewRecord,
@@ -13,8 +12,7 @@ import { HIDDEN_AMOUNT, MIN_TOUCH_TARGET } from "../constants";
 import { Screen } from "../ui/Screen";
 import { AppIcon } from "../ui/Icons";
 import { categoryStyle, recordGlyph } from "../ui/category-glyphs";
-import { useSystemFontScale } from "../hooks/useSystemFontScale";
-import paper from "../../assets/receipt-paper.png";
+import { DailySummary, RecentBills, type DailyActions } from "./DailySummary";
 const PENDING_CONTENT_BOTTOM_PADDING = 16;
 
 export interface PendingScreenProps {
@@ -24,6 +22,7 @@ export interface PendingScreenProps {
   onPayment: () => void;
   onImport: () => void;
   onLater: () => void;
+  dashboard?: DailyActions;
 }
 export function PendingScreen({
   ledger,
@@ -32,9 +31,9 @@ export function PendingScreen({
   onPayment,
   onImport,
   onLater,
+  dashboard,
 }: PendingScreenProps): React.JSX.Element {
   const theme = useTheme();
-  const fontScale = useSystemFontScale();
   const drafts = (ledger.aiDrafts ?? []).filter(
     (draft) => draft.state === "pending",
   );
@@ -71,82 +70,53 @@ export function PendingScreen({
     receiptKind,
     theme.dark,
   );
-  const receiptIcon = record
-    ? recordGlyph(record)
-    : recordGlyph({
-        kind: (receiptKind ?? "支出") as "支出" | "收入" | "转账" | "退款",
-        category: category || "待分类",
-      });
-  const isWarmLight =
-    !theme.dark && theme.colors.primary === tokens.color.primary;
+  const receiptIcon =
+    !draft && record
+      ? recordGlyph(record)
+      : recordGlyph({
+          kind: (receiptKind ?? "支出") as "支出" | "收入" | "转账" | "退款",
+          category: category || "待分类",
+        });
+  const pendingCount = drafts.length + reviews;
   return (
-    <View style={styles.fill}>
-      <Screen bottomPadding={PENDING_CONTENT_BOTTOM_PADDING}>
-        <View style={styles.heading}>
-          <View>
-            <Text variant="headlineMedium" accessibilityRole="header">
+    <Screen bottomPadding={PENDING_CONTENT_BOTTOM_PADDING}>
+      {dashboard && (
+        <DailySummary
+          ledger={ledger}
+          {...dashboard}
+          onOverview={onLater}
+          onImport={onImport}
+        />
+      )}
+      <View style={[styles.queue, { backgroundColor: theme.colors.surface }]}>
+        <View style={styles.row}>
+          <View style={styles.heading}>
+            <Text
+              variant="titleMedium"
+              accessibilityRole="header"
+              style={styles.bold}
+            >
               待处理
             </Text>
-            <Text
-              variant="bodySmall"
-              style={{ color: theme.colors.onSurfaceVariant }}
-            >
-              账单与草稿 · 核对后入账
-            </Text>
+            {pendingCount > 0 && (
+              <Text
+                variant="labelMedium"
+                accessibilityLabel={`${pendingCount} 项账单和草稿待处理`}
+                style={[
+                  styles.count,
+                  {
+                    backgroundColor: theme.colors.secondaryContainer,
+                    color: theme.colors.primary,
+                  },
+                ]}
+              >
+                {pendingCount}
+              </Text>
+            )}
           </View>
-          <View
-            style={[
-              styles.countBadge,
-              {
-                backgroundColor: theme.colors.secondaryContainer,
-                borderColor: theme.colors.outlineVariant,
-              },
-            ]}
-          >
-            <Text
-              variant="titleLarge"
-              accessibilityLabel={`${drafts.length + reviews} 项账单和草稿待处理`}
-              style={[styles.countNumber, { color: theme.colors.primary }]}
-            >
-              {String(drafts.length + reviews).padStart(2, "0")}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.filters}>
           <Button
-            mode="contained-tonal"
-            buttonColor={theme.colors.surface}
-            textColor={theme.colors.onSurface}
-            style={[
-              styles.filterChip,
-              { borderColor: theme.colors.outlineVariant },
-            ]}
-            contentStyle={styles.touch}
-            onPress={onAi}
-          >
-            AI 草稿 {drafts.length}
-          </Button>
-          <Button
-            mode="contained-tonal"
-            buttonColor={theme.colors.surface}
-            textColor={theme.colors.onSurface}
-            style={[
-              styles.filterChip,
-              { borderColor: theme.colors.outlineVariant },
-            ]}
-            contentStyle={styles.touch}
-            onPress={onReview}
-          >
-            账单核对 {reviews}
-          </Button>
-          <Button
-            mode="contained-tonal"
-            buttonColor={theme.colors.surface}
-            textColor={theme.colors.onSurface}
-            style={[
-              styles.filterChip,
-              { borderColor: theme.colors.outlineVariant },
-            ]}
+            compact
+            icon="bell-outline"
             contentStyle={styles.touch}
             onPress={onPayment}
           >
@@ -154,187 +124,168 @@ export function PendingScreen({
           </Button>
         </View>
         {hasPending ? (
-          <ImageBackground
-            source={theme.dark ? undefined : paper}
-            resizeMode="stretch"
+          <View
             style={[
-              styles.paper,
-              theme.dark && { backgroundColor: theme.colors.surfaceVariant },
+              styles.invoice,
+              { borderColor: theme.colors.outlineVariant },
             ]}
           >
-            <Text
-              variant="bodySmall"
-              style={{ color: theme.colors.onSurfaceVariant }}
-            >
-              {draft
-                ? `AI 草稿 · ${TRANSACTION_LABELS[draft.candidate.type]}`
-                : "账单核对"}{" "}
-              · 未入账
-            </Text>
-            <View style={styles.merchantRow}>
-              {!isHidden && (draft || record) ? (
+            <View style={styles.row}>
+              {!isHidden && (draft || record) && (
                 <View
-                  style={[
-                    styles.receiptBadge,
-                    { backgroundColor: receiptBadge.bg },
-                  ]}
+                  style={[styles.badge, { backgroundColor: receiptBadge.bg }]}
                 >
                   <AppIcon
                     name={receiptIcon}
-                    size={20}
+                    size={21}
                     color={receiptBadge.fg}
                   />
                 </View>
-              ) : null}
+              )}
+              <View style={styles.name}>
+                <Text
+                  variant="titleMedium"
+                  numberOfLines={2}
+                  style={styles.bold}
+                >
+                  {name}
+                </Text>
+                <Text
+                  variant="bodySmall"
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  {draft
+                    ? `AI 草稿 · ${TRANSACTION_LABELS[draft.candidate.type]}`
+                    : "账单核对"}{" "}
+                  · 未入账
+                </Text>
+              </View>
               <Text
-                variant="headlineSmall"
-                accessibilityRole="header"
-                style={styles.merchantName}
+                variant="titleLarge"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.amount}
               >
-                {name}
+                {amount || "待核对"}
               </Text>
             </View>
-            {amount ? (
-              <Text variant="displaySmall" style={styles.amount}>
-                {amount}
+            {!isHidden && (draft || record) && (
+              <Text
+                variant="bodySmall"
+                numberOfLines={2}
+                style={{ color: theme.colors.onSurfaceVariant }}
+              >
+                {[date?.slice(0, 16), category, account || "未选账户"]
+                  .filter(Boolean)
+                  .join("  ·  ")}
               </Text>
-            ) : (
-              <Text>存在待核对的账单</Text>
             )}
-            {!isHidden && date ? (
-              <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                {date}
-              </Text>
-            ) : null}
-            {!isHidden && (draft || record) ? (
-              <View style={styles.metaList}>
-                <View
-                  style={[
-                    styles.metaRow,
-                    { borderTopColor: theme.colors.outlineVariant },
-                  ]}
-                >
-                  <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                    分类
-                  </Text>
-                  <Text style={styles.metaValue} numberOfLines={1}>
-                    {category || "待选择"}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.metaRow,
-                    { borderTopColor: theme.colors.outlineVariant },
-                  ]}
-                >
-                  <Text style={{ color: theme.colors.onSurfaceVariant }}>
-                    账户
-                  </Text>
-                  <Text style={styles.metaValue} numberOfLines={1}>
-                    {account || "待选择"}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-          </ImageBackground>
+          </View>
         ) : (
           <View style={styles.empty}>
-            <Text variant="titleLarge">暂无账单和草稿待核对</Text>
+            <AppIcon name="check" size={18} color={theme.colors.primary} />
             <Text style={{ color: theme.colors.onSurfaceVariant }}>
-              导入账单或添加凭证后，可以在这里查看。
+              暂无账单和草稿待核对
             </Text>
           </View>
         )}
-      </Screen>
-      <View
-        key={fontScale}
-        style={[styles.actions, { backgroundColor: theme.colors.background }]}
-      >
-        <Button
-          mode="contained"
-          contentStyle={styles.touch}
-          buttonColor={isWarmLight ? tokens.color.action : theme.colors.primary}
-          textColor={
-            isWarmLight ? tokens.color.actionText : theme.colors.onPrimary
-          }
-          onPress={hasPending ? (draft ? onAi : onReview) : onImport}
-        >
-          {hasPending ? (draft ? "核对并入账" : "核对这笔账单") : "导入账单"}
-        </Button>
-        {hasPending ? (
-          <Button contentStyle={styles.touch} onPress={onLater}>
-            查看总览
-          </Button>
-        ) : null}
+        <View style={styles.actions}>
+          {!draft && (
+            <Button
+              compact
+              icon="text-box-search-outline"
+              onPress={onAi}
+              contentStyle={styles.touch}
+            >
+              AI 草稿
+            </Button>
+          )}
+          {(draft || !hasPending) && (
+            <Button
+              compact
+              icon="receipt"
+              onPress={onReview}
+              contentStyle={styles.touch}
+            >
+              账单核对{reviews ? " · " + reviews : ""}
+            </Button>
+          )}
+          {hasPending && (
+            <Button
+              mode="contained"
+              compact
+              contentStyle={styles.review}
+              onPress={draft ? onAi : onReview}
+            >
+              {draft ? "核对并入账" : "核对这笔账单"}
+            </Button>
+          )}
+          {!dashboard && (
+            <Button contentStyle={styles.touch} onPress={onLater}>
+              查看总览
+            </Button>
+          )}
+        </View>
       </View>
-    </View>
+      {dashboard && (
+        <RecentBills
+          ledger={ledger}
+          month={dashboard.month}
+          onRecord={dashboard.onRecord}
+          onBills={dashboard.onBills}
+        />
+      )}
+    </Screen>
   );
 }
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  actions: { paddingHorizontal: 20, paddingBottom: 8 },
-  touch: { minHeight: MIN_TOUCH_TARGET },
-  heading: {
+  queue: { borderRadius: 18, paddingHorizontal: 16, paddingBottom: 6 },
+  heading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  bold: { fontWeight: "700" },
+  count: {
+    minWidth: 24,
+    textAlign: "center",
+    borderRadius: 9,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    overflow: "hidden",
+    fontWeight: "700",
+  },
+  row: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 12,
-  },
-  countBadge: {
-    minWidth: 52,
-    height: 44,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  countNumber: {
-    fontWeight: "800",
-    fontVariant: ["tabular-nums"],
-  },
-  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  filterChip: {
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  merchantRow: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: 10,
   },
-  receiptBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  merchantName: { flex: 1, fontWeight: "700" },
-  paper: {
-    minHeight: 270,
-    paddingHorizontal: 26,
-    paddingTop: 26,
-    paddingBottom: 42,
+  invoice: {
     gap: 10,
-    borderRadius: 10,
-  },
-  amount: { fontVariant: ["tabular-nums"] },
-  metaList: { marginTop: 6 },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-    paddingTop: 10,
-    marginTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 12,
   },
-  metaValue: { fontWeight: "600", flexShrink: 1, textAlign: "right" },
-  empty: {
-    minHeight: 240,
+  badge: {
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    borderRadius: 14,
+  },
+  name: { flex: 1, gap: 3 },
+  amount: { maxWidth: "49%", fontWeight: "700", fontVariant: ["tabular-nums"] },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    columnGap: 4,
+    marginTop: 4,
+  },
+  touch: { minHeight: MIN_TOUCH_TARGET },
+  review: { minHeight: MIN_TOUCH_TARGET, paddingHorizontal: 8 },
+  empty: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 10,
   },
 });

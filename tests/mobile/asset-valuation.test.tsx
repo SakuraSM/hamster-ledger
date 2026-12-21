@@ -58,7 +58,6 @@ function renderSummary(accounts: AssetAccount[]) {
       isAmountHidden={false}
       onShowValuation={vi.fn()}
       onToggleAmounts={vi.fn()}
-      onAdd={vi.fn()}
     />,
   );
 }
@@ -99,7 +98,11 @@ it("distinguishes an empty ledger from a real zero balance", () => {
       checkpoints: [],
     },
   ]);
-  expect(screen.getAllByText("¥0.00")).toHaveLength(3);
+  expect(
+    screen.getAllByText(
+      (_, node) => node?.tagName === "SPAN" && node.textContent === "¥0.00",
+    ),
+  ).toHaveLength(3);
   expect(screen.queryByText("暂无估值")).toBeNull();
 });
 it("keeps a zero-valued account in a partial valuation", () => {
@@ -120,7 +123,11 @@ it("keeps a zero-valued account in a partial valuation", () => {
     checkpoints: [],
   };
   renderSummary([zero, usd]);
-  expect(screen.getAllByText("¥0.00")).toHaveLength(3);
+  expect(
+    screen.getAllByText(
+      (_, node) => node?.tagName === "SPAN" && node.textContent === "¥0.00",
+    ),
+  ).toHaveLength(3);
   expect(screen.getByText("已估值净资产")).toBeTruthy();
 });
 
@@ -155,7 +162,6 @@ it("does not expose account names in missing-baseline alerts while amounts are h
       isAmountHidden
       onShowValuation={vi.fn()}
       onToggleAmounts={vi.fn()}
-      onAdd={vi.fn()}
     />,
   );
   expect(view.container.textContent).not.toContain("8.88");

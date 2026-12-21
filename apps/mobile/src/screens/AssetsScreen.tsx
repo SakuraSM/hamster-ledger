@@ -134,6 +134,7 @@ export function AssetsScreen({
             )
           }
           valuationDate={valuationDate}
+          currentYear={localNow().slice(0, 4)}
           totals={totals}
           comparison={comparison}
           isAmountHidden={isAmountHidden}
@@ -142,7 +143,6 @@ export function AssetsScreen({
             setValuationOpen(true);
           }}
           onToggleAmounts={() => setAmountHidden(!isAmountHidden)}
-          onAdd={() => setEditor("new")}
         />
         <AssetAllocation
           totals={totals}
@@ -154,6 +154,9 @@ export function AssetsScreen({
         />
         <ErrorMessage message={error} />
         <AssetAccountList
+          onAdd={() => setEditor("new")}
+          onRepay={(item) => startTransfer(item)}
+          onTransfer={() => startTransfer()}
           ledger={ledger}
           through={through}
           changes={comparison.accountChanges}
@@ -180,14 +183,6 @@ export function AssetsScreen({
             {unassigned.length} 条已确认账单尚未关联账户
           </Button>
         ) : null}
-        <Button
-          mode="contained"
-          icon="swap-horizontal"
-          contentStyle={styles.touch}
-          onPress={() => startTransfer()}
-        >
-          账户间转账
-        </Button>
         <Button contentStyle={styles.touch} onPress={() => setTrendOpen(true)}>
           查看净资产趋势
         </Button>

@@ -12,6 +12,7 @@ import * as codepages from "xlsx/dist/cpexcel.full.mjs";
 import {
   createStatement,
   parseCsvRows,
+  parseExcelRows,
   MAX_FILE_ROWS,
   type StatementFile,
 } from "@hamster-ledger/importers";
@@ -41,6 +42,13 @@ export async function pickStatements(): Promise<
   });
   return result.canceled ? [] : result.assets;
 }
+function readDelimited(text: string): string[][] {
+  return parseCsvRows({
+    text,
+    parse: (options) =>
+      Papa.parse<string[]>(text, { ...options, skipEmptyLines: false }),
+  });
+}
 export async function readStatement(
   asset: DocumentPicker.DocumentPickerAsset,
 ): Promise<StatementFile> {
@@ -59,15 +67,12 @@ export async function readStatement(
     let rows: string[][];
     if (/\.csv$/i.test(asset.name)) {
       const text = decodeStatementText(bytes);
-      rows = parseCsvRows({
-        text,
-        parse: (options) =>
-          Papa.parse<string[]>(text, { ...options, skipEmptyLines: false }),
-      });
+      rows = readDelimited(text);
     } else if (/\.xlsx?$/i.test(asset.name)) {
       const workbook = XLSX.read(bytes, {
         type: "array",
         cellDates: true,
+        nodim: true,
         sheetRows: MAX_FILE_ROWS + 1,
       });
       if (workbook.SheetNames.length !== 1)
@@ -79,6 +84,7 @@ export async function readStatement(
           defval: "",
         })
         .map((row) => row.map(excelCell));
+      rows = parseExcelRows(rows, readDelimited);
     } else throw new Error("请选择 CSV、XLSX 或 XLS 账单。");
     return createStatement({ name: asset.name, hash, rows });
   } finally {

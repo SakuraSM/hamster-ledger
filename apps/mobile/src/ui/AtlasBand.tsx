@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Animated, View, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { useTheme } from "react-native-paper";
+import { CHART_PALETTE } from "./category-glyphs";
 import tokens from "@hamster-ledger/design-tokens/tokens.json";
 import { AtlasEffects } from "./AtlasGlass";
 export function AtlasBand({
@@ -11,6 +12,7 @@ export function AtlasBand({
 }) {
   const theme = useTheme(),
     allowed = useContext(AtlasEffects) && theme.animation.scale !== 0;
+  const palette = theme.dark ? tokens.chart.categoriesDark : CHART_PALETTE;
   const [width, setWidth] = useState(0),
     phase = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -35,7 +37,7 @@ export function AtlasBand({
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       accessible={false}
       style={{
-        height: 12,
+        height: 8,
         flexDirection: "row",
         gap: 2,
         borderRadius: 5,
@@ -47,8 +49,7 @@ export function AtlasBand({
           key={g.label}
           style={{
             flex: g.value,
-            backgroundColor:
-              tokens.chart.categories[i % tokens.chart.categories.length],
+            backgroundColor: palette[i % palette.length],
           }}
         />
       ))}

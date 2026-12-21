@@ -48,7 +48,7 @@ export function ReviewPage({
     <section>
       <div className="page-heading heading-with-action">
         <div>
-          <h1>把同一笔，核对清楚</h1>
+          <h1>重复核对</h1>
           <p>关联原始流水，让收支只计算一次</p>
         </div>
         {canUndo ? (

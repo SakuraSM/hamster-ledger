@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import {
   createStatement,
   parseCsvRows,
+  parseExcelRows,
   MAX_FILE_ROWS,
   type StatementFile,
 } from "@hamster-ledger/importers";
@@ -20,6 +21,13 @@ function normalizeExcelCell(value: unknown): string {
   }
   return String(value ?? "");
 }
+function readDelimited(text: string): string[][] {
+  return parseCsvRows({
+    text,
+    parse: (options) =>
+      Papa.parse<string[]>(text, { ...options, skipEmptyLines: false }),
+  });
+}
 export async function readStatement(file: File): Promise<StatementFile> {
   if (file.size > MAX_FILE_BYTES)
     throw new Error("文件超过 10 MB，请按月拆分后导入。");
@@ -34,16 +42,13 @@ export async function readStatement(file: File): Promise<StatementFile> {
     const text = utf8.includes("\uFFFD")
       ? new TextDecoder("gb18030").decode(buffer)
       : utf8;
-    rows = parseCsvRows({
-      text,
-      parse: (options) =>
-        Papa.parse<string[]>(text, { ...options, skipEmptyLines: false }),
-    });
+    rows = readDelimited(text);
   } else if (/\.xlsx?$/i.test(file.name)) {
     const XLSX = await import("xlsx");
     const workbook = XLSX.read(buffer, {
       type: "array",
       cellDates: true,
+      nodim: true,
       sheetRows: MAX_FILE_ROWS + 1,
     });
     if (workbook.SheetNames.length !== 1)
@@ -56,6 +61,7 @@ export async function readStatement(file: File): Promise<StatementFile> {
         defval: "",
       })
       .map((row) => row.map(normalizeExcelCell));
+    rows = parseExcelRows(rows, readDelimited);
   } else {
     throw new Error("当前支持 CSV、XLSX 和 XLS。PDF 账单请先转换为表格。");
   }

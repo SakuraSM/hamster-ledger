@@ -88,7 +88,7 @@ export function ReportsPage({
   return (
     <section className="planning-page">
       <div className="page-heading">
-        <h1>看清钱花在哪里</h1>
+        <h1>收支报表</h1>
         <p>查看任意时间段的收支、分类与标签。</p>
       </div>
       <div
@@ -116,88 +116,94 @@ export function ReportsPage({
           </button>
         )}
       </div>
-      <div className="report-range-shortcuts" aria-label="报表时间范围">
-        <button
-          type="button"
-          aria-pressed={start === reportWeekStart(weekEnd) && end === weekEnd}
-          onClick={() => {
-            setStart(reportWeekStart(weekEnd));
-            setEnd(weekEnd);
-          }}
-        >
-          {weekEnd === today ? "本周" : "账期末周"}
-        </button>
-        <button
-          type="button"
-          aria-pressed={start === startOfCycles(1) && end === currentEnd}
-          onClick={() => selectCycles(1)}
-        >
-          本账期
-        </button>
-        <button
-          type="button"
-          aria-pressed={
-            start === startOfCycles(THREE_CYCLES) && end === currentEnd
-          }
-          onClick={() => selectCycles(THREE_CYCLES)}
-        >
-          近 3 期
-        </button>
-        <button
-          type="button"
-          aria-pressed={
-            start === startOfCycles(SIX_CYCLES) && end === currentEnd
-          }
-          onClick={() => selectCycles(SIX_CYCLES)}
-        >
-          近 6 期
-        </button>
-        <button
-          type="button"
-          aria-pressed={
-            start === month.slice(0, YEAR_KEY_LENGTH) + "-01-01" &&
-            end === month.slice(0, YEAR_KEY_LENGTH) + "-12-31"
-          }
-          onClick={selectYear}
-        >
-          全年
-        </button>
-      </div>
-      <button
-        type="button"
-        className="report-range-toggle"
-        aria-expanded={showCustomRange}
-        onClick={() => setShowCustomRange(!showCustomRange)}
-      >
-        {start} 至 {end} · 自定义日期
-      </button>
-      {showCustomRange ? (
-        <div className="report-controls">
-          <DateField
-            label={<>开始日期</>}
-            type="date"
-            required
-            value={start}
-            onChange={(value) => value && setStart(value)}
-          />
-          <DateField
-            label={<>结束日期</>}
-            type="date"
-            required
-            value={end}
-            onChange={(value) => value && setEnd(value)}
-          />
-        </div>
-      ) : null}
-      {start > end ? (
-        <p role="alert" className="error-message">
-          结束日期应晚于开始日期。
-        </p>
-      ) : null}
+      {!billView && (
+        <>
+          <div className="report-range-shortcuts" aria-label="报表时间范围">
+            <button
+              type="button"
+              aria-pressed={
+                start === reportWeekStart(weekEnd) && end === weekEnd
+              }
+              onClick={() => {
+                setStart(reportWeekStart(weekEnd));
+                setEnd(weekEnd);
+              }}
+            >
+              {weekEnd === today ? "本周" : "账期末周"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={start === startOfCycles(1) && end === currentEnd}
+              onClick={() => selectCycles(1)}
+            >
+              本账期
+            </button>
+            <button
+              type="button"
+              aria-pressed={
+                start === startOfCycles(THREE_CYCLES) && end === currentEnd
+              }
+              onClick={() => selectCycles(THREE_CYCLES)}
+            >
+              近 3 期
+            </button>
+            <button
+              type="button"
+              aria-pressed={
+                start === startOfCycles(SIX_CYCLES) && end === currentEnd
+              }
+              onClick={() => selectCycles(SIX_CYCLES)}
+            >
+              近 6 期
+            </button>
+            <button
+              type="button"
+              aria-pressed={
+                start === month.slice(0, YEAR_KEY_LENGTH) + "-01-01" &&
+                end === month.slice(0, YEAR_KEY_LENGTH) + "-12-31"
+              }
+              onClick={selectYear}
+            >
+              全年
+            </button>
+          </div>
+          <button
+            type="button"
+            className="report-range-toggle"
+            aria-expanded={showCustomRange}
+            onClick={() => setShowCustomRange(!showCustomRange)}
+          >
+            {start} 至 {end} · 自定义日期
+          </button>
+          {showCustomRange ? (
+            <div className="report-controls">
+              <DateField
+                label={<>开始日期</>}
+                type="date"
+                required
+                value={start}
+                onChange={(value) => value && setStart(value)}
+              />
+              <DateField
+                label={<>结束日期</>}
+                type="date"
+                required
+                value={end}
+                onChange={(value) => value && setEnd(value)}
+              />
+            </div>
+          ) : null}
+          {start > end ? (
+            <p role="alert" className="error-message">
+              结束日期应晚于开始日期。
+            </p>
+          ) : null}
+        </>
+      )}
       {billView ? (
         <StatementPanel
           ledger={ledger}
-          month={cycleMonthForDate(start, cycleStartDay)}
+          month={start ? cycleMonthForDate(start, cycleStartDay) : month}
           onMonth={(m) => {
             const range = cycleRange(m, cycleStartDay);
             setStart(range.start);

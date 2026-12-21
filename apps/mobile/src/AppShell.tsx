@@ -23,6 +23,7 @@ import { AppScenes } from "./ui/AppScenes";
 import { AppEditors, type MobileEditorState } from "./ui/AppEditors";
 import {
   AppNavigation,
+  ToolsNavigation,
   APP_ROUTES,
   NAVIGATION_BAR_HEIGHT,
 } from "./ui/AppNavigation";
@@ -36,6 +37,7 @@ import { LedgerProvider } from "./ui/LedgerProvider";
 import { AuxiliaryPages, auxiliaryPageTitle } from "./ui/AuxiliaryPages";
 import { useNativeAccount } from "./auth/NativeAccount";
 import { AccountScreen } from "./screens/AccountScreen";
+const RECORDS_INDEX = APP_ROUTES.findIndex(({ key }) => key === "records");
 const ASSET_INDEX = APP_ROUTES.findIndex(({ key }) => key === "assets");
 export function AppShell(): React.JSX.Element {
   const fontScale = useSystemFontScale();
@@ -45,6 +47,7 @@ export function AppShell(): React.JSX.Element {
   const sync = useNativeSync(controller);
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
+  const [billRequest, setBillRequest] = useState(0);
   const toolHistory = useToolHistory();
   const {
     current: tool,
@@ -52,7 +55,10 @@ export function AppShell(): React.JSX.Element {
     back: closeTool,
     clear: clearTools,
   } = toolHistory;
-  const [month, setMonth] = useBookMonth(controller.mode);
+  const [month, setMonth] = useBookMonth(
+    controller.mode,
+    controller.ledger.preferences?.cycleStartDay ?? 1,
+  );
   const [editor, setEditor] = useState<MobileEditorState | null>(null);
   const [detail, setDetail] = useState<BillRecord | null>(null);
   const [metadata, setMetadata] = useState<BillRecord | null>(null);
@@ -86,6 +92,7 @@ export function AppShell(): React.JSX.Element {
   useEffect(() => {
     clearTools();
     setIndex(0);
+    setBillRequest(0);
     setEditor(null);
     setDetail(null);
     setMetadata(null);
@@ -118,8 +125,8 @@ export function AppShell(): React.JSX.Element {
     clearTools();
     setIndex(ASSET_INDEX);
   }
-  const hasNavigation = canUseApp && !tool;
-  const isReportPage = tool === "reports-home";
+  const isToolsHome = tool === "tools-home";
+  const hasNavigation = canUseApp && (!tool || isToolsHome);
   function openEntry(): void {
     setEditor({});
   }
@@ -148,13 +155,7 @@ export function AppShell(): React.JSX.Element {
             canUndo={hasNavigation && controller.canUndo}
             onUndo={controller.undo}
             onBooks={hasNavigation ? () => openTool("books") : undefined}
-            onTools={hasNavigation ? () => openTool("tools-home") : undefined}
-            onBack={tool && canUseApp ? closeTool : undefined}
-            onAdd={
-              canUseApp && (hasNavigation || isReportPage)
-                ? openEntry
-                : undefined
-            }
+            onBack={tool && !isToolsHome && canUseApp ? closeTool : undefined}
           />
           <SafeAreaView
             edges={
@@ -189,42 +190,65 @@ export function AppShell(): React.JSX.Element {
                   }
                   tool={
                     tool ? (
-                      <RetainedToolPages
-                        entries={toolHistory.entries}
-                        identity={navigationIdentity}
-                        renderPage={(page) => (
-                          <AuxiliaryPages
-                            tool={page}
-                            controller={controller}
-                            sync={sync}
-                            month={month}
-                            onMonth={setMonth}
-                            onRecord={setDetail}
-                            onReimburse={(record) =>
-                              setEditor({
-                                initialDraft: {
-                                  type: "reimburse",
-                                  relatedId: record.id,
-                                  accountId: "",
-                                  amount: "",
-                                },
-                              })
-                            }
-                            onReview={openReview}
-                            onAssets={openAssets}
-                            onAdd={(date) => setEditor({ date })}
-                            onOpen={openTool}
+                      <>
+                        <RetainedToolPages
+                          entries={toolHistory.entries}
+                          identity={navigationIdentity}
+                          renderPage={(page) => (
+                            <AuxiliaryPages
+                              tool={page}
+                              controller={controller}
+                              sync={sync}
+                              month={month}
+                              onMonth={setMonth}
+                              onRecord={setDetail}
+                              onReimburse={(record) =>
+                                setEditor({
+                                  initialDraft: {
+                                    type: "reimburse",
+                                    relatedId: record.id,
+                                    accountId: "",
+                                    amount: "",
+                                  },
+                                })
+                              }
+                              onReview={openReview}
+                              onAssets={openAssets}
+                              onAdd={(date) => setEditor({ date })}
+                              onOpen={openTool}
+                            />
+                          )}
+                        />
+                        {isToolsHome && (
+                          <ToolsNavigation
+                            bottomInset={insets.bottom}
+                            onAdd={openEntry}
+                            onSelect={(next) => {
+                              if (next >= 0) {
+                                clearTools();
+                                setIndex(next);
+                              }
+                            }}
                           />
                         )}
-                      />
+                      </>
                     ) : null
                   }
                 >
                   <AppNavigation
+                    onAdd={openEntry}
+                    onTools={() => openTool("tools-home")}
                     index={index}
                     onIndexChange={setIndex}
                     renderScene={({ route }) => (
                       <AppScenes
+                        month={month}
+                        onMonth={setMonth}
+                        billRequest={billRequest}
+                        onBills={() => {
+                          setBillRequest((previous) => previous + 1);
+                          setIndex(RECORDS_INDEX);
+                        }}
                         onBudget={(m) => {
                           setMonth(m);
                           openTool("budgets");

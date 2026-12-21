@@ -15,7 +15,7 @@ import { Choice } from "../ui/Choice";
 import { DateField } from "../ui/DateField";
 const CENTS_PER_YUAN = 100;
 const MINUTE_TIMESTAMP_LENGTH = 16;
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   categoryNames,
   defaultCategory,
@@ -35,6 +35,7 @@ export function SimpleEntryEditor({
   onClose,
   onReload,
 }: EntryEditorProps): React.JSX.Element {
+  const amountField = useRef<HTMLInputElement>(null);
   const [baseline] = useState(record);
   const [keepOpen, setKeepOpen] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
@@ -62,6 +63,8 @@ export function SimpleEntryEditor({
   const [destination, setDestination] = useState(
     record?.transferToAccountId ?? "",
   );
+  const defaultName =
+    !record && (kind === "支出" || kind === "收入") ? category : "";
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const suggestions = useEntrySuggestions(ledger);
@@ -93,7 +96,7 @@ export function SimpleEntryEditor({
         id: record?.id ?? newEntityId(),
         expectedRecord: baseline,
         date: dateValue,
-        merchant,
+        merchant: merchant.trim() || defaultName,
         amount: cents,
         kind,
         category,
@@ -107,6 +110,7 @@ export function SimpleEntryEditor({
       });
       if (keepOpen && !record) {
         setAmount("");
+        amountField.current?.focus();
         setMerchant("");
         setDescription("");
         setTags("");
@@ -123,34 +127,6 @@ export function SimpleEntryEditor({
   return (
     <Dialog title={record ? "编辑账单" : "记一笔"} onClose={onClose}>
       <form onSubmit={submit}>
-        <Button
-          variant="subtle"
-          type="button"
-          onClick={() =>
-            onAdvanced?.({
-              amount,
-              merchant,
-              date:
-                timestamp.replace("T", " ") +
-                (timestamp.length === MINUTE_TIMESTAMP_LENGTH ? ":00" : ""),
-              category,
-              description,
-              tags,
-              accountId,
-              destinationId: destination,
-              type:
-                kind === "收入"
-                  ? "income"
-                  : kind === "退款"
-                    ? "refund"
-                    : kind === "转账"
-                      ? "transfer"
-                      : "expense",
-            })
-          }
-        >
-          更多交易类型 / 多币种 / AA 分摊
-        </Button>
         {!record && (
           <QuickEntryTemplates
             ledger={ledger}
@@ -188,7 +164,11 @@ export function SimpleEntryEditor({
                   type="button"
                   key={c}
                   aria-pressed={category === c}
-                  onClick={() => setCategory(c)}
+                  onClick={() => {
+                    setCategory(c);
+                    amountField.current?.focus();
+                    amountField.current?.select();
+                  }}
                 >
                   <CategoryIcon category={c} />
                   {c}
@@ -200,6 +180,7 @@ export function SimpleEntryEditor({
           label={<>金额（元）</>}
           type={ledger.preferences?.hideAmounts ? "password" : "text"}
           className="entry-amount"
+          ref={amountField}
           autoFocus
           inputMode="decimal"
           required
@@ -210,10 +191,12 @@ export function SimpleEntryEditor({
         <div className="form-grid">
           <TextInput
             label={<>商户 / 交易名称</>}
-            required
+            required={!defaultName}
             value={merchant}
             onChange={(event) => setMerchant(event.target.value)}
-            placeholder="如：午餐、工资"
+            placeholder={
+              defaultName ? "留空使用「" + defaultName + "」" : "填写交易名称"
+            }
           />
           <Choice
             label={<>分类</>}
@@ -303,6 +286,34 @@ export function SimpleEntryEditor({
           />
         )}
         {savedMessage && <p role="status">{savedMessage}</p>}
+        <Button
+          variant="subtle"
+          type="button"
+          onClick={() =>
+            onAdvanced?.({
+              amount,
+              merchant,
+              date:
+                timestamp.replace("T", " ") +
+                (timestamp.length === MINUTE_TIMESTAMP_LENGTH ? ":00" : ""),
+              category,
+              description,
+              tags,
+              accountId,
+              destinationId: destination,
+              type:
+                kind === "收入"
+                  ? "income"
+                  : kind === "退款"
+                    ? "refund"
+                    : kind === "转账"
+                      ? "transfer"
+                      : "expense",
+            })
+          }
+        >
+          更多交易类型 / 多币种 / AA 分摊
+        </Button>
         <EntryFormActions
           error={error}
           hasConflict={hasConflict}

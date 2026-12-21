@@ -26,9 +26,11 @@ export function AccountScreen({
   }
   return (
     <Screen>
-      <Text variant="headlineSmall" accessibilityRole="header">
-        {onLocal ? "让账本留在你手里" : "账号与登录"}
-      </Text>
+      {onLocal && (
+        <Text variant="titleLarge" accessibilityRole="header">
+          选择记账方式
+        </Text>
+      )}
       <Text>本机账本可离线使用，登录后可按需连接与同步。</Text>
       {onLocal ? (
         <Button

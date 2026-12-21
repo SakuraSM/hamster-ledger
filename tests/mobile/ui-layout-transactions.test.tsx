@@ -9,6 +9,7 @@ import {
   type Ledger,
 } from "@hamster-ledger/core";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
+import { SavedFilters } from "../../apps/mobile/src/screens/SavedFilters";
 import { TransactionsScreen } from "../../apps/mobile/src/screens/TransactionsScreen";
 let record: BillRecord;
 vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
@@ -115,7 +116,7 @@ vi.mock("../../apps/mobile/src/hooks/useSystemFontScale", () => ({
   useSystemFontScale: () => 1,
 }));
 vi.mock("../../apps/mobile/src/screens/SavedFilters", () => ({
-  SavedFilters: () => null,
+  SavedFilters: vi.fn(() => null),
 }));
 vi.mock("../../apps/mobile/src/screens/RecordFilters", () => ({
   RecordFilters: () => null,
@@ -191,4 +192,29 @@ it("masks amounts and amount-bearing row names in both normal and batch mode", (
   fireEvent.click(screen.getByRole("button", { name: /账单，.*金额已隐藏/ }));
   expect(onRecord).toHaveBeenCalledWith(record);
   expect(screen.getByRole("button", { name: /选择 .* 的账单/ })).toBeTruthy();
+});
+
+it("opens the chosen home cycle instead of restoring another month from a saved view", () => {
+  const sample = createDemoLedger();
+  record = sample.records[0];
+  const ledger = {
+    ...sample,
+    preferences: { ...DEFAULT_PREFERENCES, cycleStartDay: 15 },
+  };
+  render(
+    <TransactionsScreen
+      controller={controllerFor(ledger)}
+      activeMonth="2026-09"
+      startInPeriod
+      onRecord={vi.fn()}
+    />,
+  );
+  const props = vi.mocked(SavedFilters).mock.calls.at(-1)?.[0];
+  expect(props?.restoreLast).toBe(false);
+  expect(props?.filter).toMatchObject({
+    startDate: "2026-09-15",
+    endDate: "2026-10-14",
+    query: "",
+    source: "",
+  });
 });

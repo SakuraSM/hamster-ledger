@@ -7,7 +7,7 @@ import {
   type LedgerController,
   type PlanningTab,
 } from "@hamster-ledger/ledger-react";
-import { ChoiceField } from "../ui/ChoiceField";
+import { Segments } from "../ui/Panel";
 import { Screen, Section, ErrorMessage } from "../ui/Screen";
 import { FinanceFormSheet } from "./FinanceFormSheet";
 import { SubscriptionsList } from "./SubscriptionsList";
@@ -29,20 +29,19 @@ export function PlanningScreen({
   return (
     <>
       <Screen>
-        <Text
-          variant="headlineLarge"
-          accessibilityRole="header"
-          style={{ fontWeight: "700" }}
-        >
-          生活计划与提醒
-        </Text>
-        <ChoiceField
+        <Segments
           label="查看内容"
-          value={panel.tab}
-          options={Object.entries(PLANNING_TABS).map(([value, label]) => ({
+          items={Object.keys(PLANNING_TABS).map((value) => ({
             value,
-            label: value === "notifications" ? `${label}（${unread}）` : label,
+            label:
+              {
+                subscriptions: "订阅",
+                goals: "储蓄目标",
+                debts: "借贷",
+                notifications: "通知",
+              }[value] ?? value,
           }))}
+          value={panel.tab}
           onChange={(value) => panel.setTab(value as PlanningTab)}
         />
         <ErrorMessage message={panel.error} />

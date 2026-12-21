@@ -131,13 +131,16 @@ vi.mock("../../apps/mobile/src/ui/AppNavigation", () => ({
   AppNavigation: ({
     index,
     onIndexChange,
+    onAdd,
     renderScene,
   }: {
     index: number;
     onIndexChange: (value: number) => void;
+    onAdd: () => void;
     renderScene: (value: { route: { key: string } }) => ReactNode;
   }) => (
     <>
+      <button onClick={onAdd}>记一笔</button>
       <button onClick={() => onIndexChange(1)}>账单页</button>
       <button onClick={() => onIndexChange(2)}>资产页</button>
       {renderScene({ route: { key: index === 1 ? "records" : "overview" } })}

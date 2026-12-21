@@ -31,6 +31,9 @@ vi.mock("@hamster-ledger/ledger-react", () => ({
 }));
 vi.mock("../../apps/mobile/src/platform/storage", () => ({ nativeStore: {} }));
 
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 vi.mock("react-native-paper", () => ({
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
@@ -83,9 +86,18 @@ vi.mock("../../apps/mobile/src/ui/ChoiceField", () => ({
   ),
 }));
 vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
-  FormSheet: ({ title, children }: { title: string; children: ReactNode }) => (
+  FormSheet: ({
+    title,
+    children,
+    footer,
+  }: {
+    title: string;
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
     <section role="dialog" aria-label={title}>
       {children}
+      {footer}
     </section>
   ),
 }));
@@ -235,15 +247,29 @@ describe("native metadata account selection", () => {
 
 it("applies the pending filter from the Android reimbursement shortcut", () => {
   const onApply = vi.fn();
+  const close = vi.fn();
+  const reset = vi.fn();
   render(
     <SavedFilters
+      onKind={vi.fn()}
+      open
+      count={3}
+      onReset={reset}
+      onClose={close}
+      error=""
       bookId="native:personal"
       filter={{}}
       position={0}
       onApply={onApply}
-    />,
+    >
+      <span>筛选条件</span>
+    </SavedFilters>,
   );
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
+  expect(reset).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "待报销" }));
+  fireEvent.click(screen.getByRole("button", { name: "查看 3 笔账单" }));
+  expect(close).toHaveBeenCalledOnce();
   expect(onApply).toHaveBeenCalledWith(
     expect.objectContaining({
       position: 0,

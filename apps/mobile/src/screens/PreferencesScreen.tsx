@@ -9,7 +9,7 @@ import {
 } from "@hamster-ledger/core";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
 import { Screen, ErrorMessage } from "../ui/Screen";
-import { ChoiceField } from "../ui/ChoiceField";
+import { Panel, Segments } from "../ui/Panel";
 import { configureReminder, reminderDiagnostics } from "../platform/reminders";
 import { ReceiptAction } from "./ReceiptAction";
 interface PreferencesScreenProps {
@@ -59,82 +59,83 @@ export function PreferencesScreen({
   }
   return (
     <Screen>
-      <Text variant="headlineSmall" accessibilityRole="header">
-        记账偏好
-      </Text>
-      <TextInput
-        accessibilityLabel="每月账期开始日（1—31）"
-        mode="outlined"
-        label="每月账期开始日（1—31）"
-        value={String(draft.cycleStartDay)}
-        keyboardType="number-pad"
-        onChangeText={(value) => update({ cycleStartDay: Number(value) })}
-      />
-      <ChoiceField
-        label="主题"
-        value={draft.theme}
-        onChange={(value) =>
-          update({ theme: value as LedgerPreferences["theme"] })
-        }
-        options={[
-          { value: "warm", label: "奶油暖棕" },
-          { value: "sage", label: "鼠尾草绿" },
-          { value: "night", label: "深夜账本" },
-        ]}
-      />
-      <List.Item
-        title="流光与透明效果"
-        right={() => (
-          <Switch
-            accessibilityLabel="流光与透明效果"
-            value={draft.atlasMotion !== false}
-            onValueChange={(v) => update({ atlasMotion: v })}
-          />
+      <Panel title="账期与外观">
+        <TextInput
+          accessibilityLabel="每月账期开始日（1—31）"
+          mode="outlined"
+          label="每月账期开始日（1—31）"
+          value={String(draft.cycleStartDay)}
+          keyboardType="number-pad"
+          onChangeText={(value) => update({ cycleStartDay: Number(value) })}
+        />
+        <Segments
+          label="主题"
+          value={draft.theme}
+          onChange={(value) =>
+            update({ theme: value as LedgerPreferences["theme"] })
+          }
+          items={[
+            { value: "warm", label: "奶油暖棕" },
+            { value: "sage", label: "鼠尾草绿" },
+            { value: "night", label: "深夜账本" },
+          ]}
+        />
+        <List.Item
+          title="流光与透明效果"
+          right={() => (
+            <Switch
+              accessibilityLabel="流光与透明效果"
+              value={draft.atlasMotion !== false}
+              onValueChange={(v) => update({ atlasMotion: v })}
+            />
+          )}
+        />
+        <List.Item
+          title="隐藏金额"
+          description="隐藏首页、报表与列表中的金额"
+          right={() => (
+            <Switch
+              accessibilityLabel="隐藏金额"
+              value={draft.hideAmounts}
+              onValueChange={(value) => update({ hideAmounts: value })}
+            />
+          )}
+        />
+      </Panel>
+      <Panel title="通知与提醒">
+        <List.Item
+          title="每日记账提醒"
+          description="由系统通知提醒，无需保持应用打开"
+          right={() => (
+            <Switch
+              accessibilityLabel="每日记账提醒"
+              value={draft.reminderEnabled}
+              onValueChange={(value) => update({ reminderEnabled: value })}
+            />
+          )}
+        />
+        <Button mode="outlined" icon="clock-outline" onPress={pickTime}>
+          提醒时间：{draft.reminderTime}
+        </Button>
+        <Text>设备的省电设置可能推迟提醒。通知不包含账单金额和账户内容。</Text>
+        <Button
+          mode="outlined"
+          onPress={() =>
+            void reminderDiagnostics()
+              .then(setDiagnostics)
+              .catch((cause) =>
+                setError(
+                  cause instanceof Error ? cause.message : "无法读取通知状态。",
+                ),
+              )
+          }
+        >
+          检查提醒权限与任务
+        </Button>
+        {diagnostics && (
+          <Text accessibilityLiveRegion="polite">{diagnostics}</Text>
         )}
-      />
-      <List.Item
-        title="隐藏金额"
-        description="隐藏首页、报表与列表中的金额"
-        right={() => (
-          <Switch
-            accessibilityLabel="隐藏金额"
-            value={draft.hideAmounts}
-            onValueChange={(value) => update({ hideAmounts: value })}
-          />
-        )}
-      />
-      <List.Item
-        title="每日记账提醒"
-        description="由系统通知提醒，无需保持应用打开"
-        right={() => (
-          <Switch
-            accessibilityLabel="每日记账提醒"
-            value={draft.reminderEnabled}
-            onValueChange={(value) => update({ reminderEnabled: value })}
-          />
-        )}
-      />
-      <Button mode="outlined" icon="clock-outline" onPress={pickTime}>
-        提醒时间：{draft.reminderTime}
-      </Button>
-      <Text>设备的省电设置可能推迟提醒。通知不包含账单金额和账户内容。</Text>
-      <Button
-        mode="outlined"
-        onPress={() =>
-          void reminderDiagnostics()
-            .then(setDiagnostics)
-            .catch((cause) =>
-              setError(
-                cause instanceof Error ? cause.message : "无法读取通知状态。",
-              ),
-            )
-        }
-      >
-        检查提醒权限与任务
-      </Button>
-      {diagnostics && (
-        <Text accessibilityLiveRegion="polite">{diagnostics}</Text>
-      )}
+      </Panel>
       <ErrorMessage message={error} />
       <ReceiptAction
         loading={isBusy}

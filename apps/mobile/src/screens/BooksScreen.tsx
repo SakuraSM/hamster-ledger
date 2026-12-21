@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
-import { Button, List, Text, TextInput } from "react-native-paper";
+import { Button, List, TextInput } from "react-native-paper";
 import type { Book } from "@hamster-ledger/core";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
 import { Screen, Section, ErrorMessage } from "../ui/Screen";
@@ -98,50 +98,49 @@ export function BooksScreen({
   }
   return (
     <Screen>
-      <Text variant="headlineSmall" accessibilityRole="header">
-        账本管理
-      </Text>
-      {controller.books.map((book) => (
-        <List.Item
-          key={book.id}
-          title={book.name}
-          description={
-            book.id === controller.mode
-              ? "当前账本"
-              : book.isArchived
-                ? "已归档"
-                : "点击切换"
-          }
-          onPress={() => {
-            if (!book.isArchived)
-              controller.switchMode(book.id as LedgerController["mode"]);
-          }}
-          left={(props) => (
-            <List.Icon
-              {...props}
-              icon={
-                book.id === controller.mode
-                  ? "book-open-variant"
-                  : "book-outline"
-              }
-            />
-          )}
-          right={() =>
-            book.id.startsWith("book:") ? (
-              <Button
-                disabled={book.id === controller.mode || controller.isSaving}
-                onPress={() => {
-                  if (book.isArchived)
-                    void change({ id: book.id, isArchived: false });
-                  else requestArchive(book);
-                }}
-              >
-                {book.isArchived ? "恢复" : "归档"}
-              </Button>
-            ) : null
-          }
-        />
-      ))}
+      <Section title="我的账本">
+        {controller.books.map((book) => (
+          <List.Item
+            key={book.id}
+            title={book.name}
+            description={
+              book.id === controller.mode
+                ? "当前账本"
+                : book.isArchived
+                  ? "已归档"
+                  : "点击切换"
+            }
+            onPress={() => {
+              if (!book.isArchived)
+                controller.switchMode(book.id as LedgerController["mode"]);
+            }}
+            left={(props) => (
+              <List.Icon
+                {...props}
+                icon={
+                  book.id === controller.mode
+                    ? "book-open-variant"
+                    : "book-outline"
+                }
+              />
+            )}
+            right={() =>
+              book.id.startsWith("book:") ? (
+                <Button
+                  disabled={book.id === controller.mode || controller.isSaving}
+                  onPress={() => {
+                    if (book.isArchived)
+                      void change({ id: book.id, isArchived: false });
+                    else requestArchive(book);
+                  }}
+                >
+                  {book.isArchived ? "恢复" : "归档"}
+                </Button>
+              ) : null
+            }
+          />
+        ))}
+      </Section>
       <Section title="新建账本">
         <TextInput
           accessibilityLabel="新账本名称"

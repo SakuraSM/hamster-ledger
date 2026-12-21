@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, FlatList } from "react-native";
-import { Text } from "react-native-paper";
+import { Alert, FlatList, View } from "react-native";
+import { Text, useTheme } from "react-native-paper";
 import {
   paymentReceiptRecord,
   type PaymentReceipt,
@@ -18,6 +18,7 @@ export function PaymentInboxScreen({
 }: {
   controller: LedgerController;
 }): React.JSX.Element {
+  const theme = useTheme();
   const inbox = usePaymentInbox({ controller }),
     fontScale = useSystemFontScale();
   const [draft, setDraft] = useState<PaymentInboxConfig>({
@@ -61,19 +62,28 @@ export function PaymentInboxScreen({
   }
   const header = (
     <>
-      <PaymentInboxSettings
-        value={draft}
-        onChange={setDraft}
-        status={inbox.status}
-        books={controller.books}
-        isBusy={inbox.isBusy}
-        isLoading={inbox.isLoading}
-        onSave={() => void inbox.configure(draft)}
-        onSettings={() => void inbox.openSettings()}
-        onRefresh={() => void inbox.refresh()}
-        onClear={requestClear}
-      />
-      <ErrorMessage message={inbox.error} />
+      <View
+        style={{
+          backgroundColor: theme.colors.surface,
+          padding: 14,
+          gap: 8,
+          borderRadius: 18,
+        }}
+      >
+        <PaymentInboxSettings
+          value={draft}
+          onChange={setDraft}
+          status={inbox.status}
+          books={controller.books}
+          isBusy={inbox.isBusy}
+          isLoading={inbox.isLoading}
+          onSave={() => void inbox.configure(draft)}
+          onSettings={() => void inbox.openSettings()}
+          onRefresh={() => void inbox.refresh()}
+          onClear={requestClear}
+        />
+        <ErrorMessage message={inbox.error} />
+      </View>
       <Text variant="titleMedium">待确认消息（{inbox.receipts.length}）</Text>
     </>
   );
@@ -81,7 +91,7 @@ export function PaymentInboxScreen({
     <>
       <FlatList
         key={fontScale}
-        contentContainerStyle={{ padding: 20, paddingBottom: 100, gap: 16 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 48, gap: 12 }}
         data={inbox.receipts}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}

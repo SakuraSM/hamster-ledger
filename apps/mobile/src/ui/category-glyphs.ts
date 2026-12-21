@@ -1,6 +1,5 @@
 import type { AccountIconKey, BillRecord } from "@hamster-ledger/core";
 import type { MD3Theme } from "react-native-paper";
-import tokens from "@hamster-ledger/design-tokens/tokens.json";
 
 /** Icon keys registered in `AppIcon` for built-in categories and kinds. */
 export const CATEGORY_GLYPHS: Record<string, string> = {
@@ -12,6 +11,9 @@ export const CATEGORY_GLYPHS: Record<string, string> = {
   工资: "atlas-work",
   娱乐: "atlas-fun",
   医疗: "atlas-health",
+  学习: "atlas-learning",
+  旅行: "atlas-travel",
+  旅游: "atlas-travel",
   其他: "atlas-other",
   待分类: "atlas-unknown",
 };
@@ -30,6 +32,14 @@ export function recordGlyph(
   return categoryGlyph(record.category);
 }
 
+export const CHART_PALETTE = [
+  "#956fbd",
+  "#54a18f",
+  "#f7b06a",
+  "#719fe0",
+  "#d8819c",
+  "#86a48c",
+];
 export interface TonePair {
   bg: string;
   fg: string;
@@ -44,6 +54,9 @@ const LIGHT_CATEGORY_TONES: Record<string, TonePair> = {
   工资: { bg: "#E5F5ED", fg: "#227452" },
   娱乐: { bg: "#F1EAFA", fg: "#734CA4" },
   医疗: { bg: "#FDECEB", fg: "#C44840" },
+  学习: { bg: "#e8f1fb", fg: "#3b6fa6" },
+  旅行: { bg: "#dcf1f4", fg: "#127987" },
+  旅游: { bg: "#dcf1f4", fg: "#127987" },
   其他: { bg: "#EFEBE6", fg: "#6F6258" },
   待分类: { bg: "#EEEAE4", fg: "#7A6D62" },
 };
@@ -95,9 +108,15 @@ const ACCOUNT_TONES_LIGHT: Partial<Record<AccountIconKey, TonePair>> = {
   bank: { bg: "#E8F1FB", fg: "#3B6FA6" },
   wallet: { bg: "#E5F5ED", fg: "#227452" },
   card: { bg: "#FDECEB", fg: "#C44840" },
-  invest: { bg: "#FCF3DC", fg: "#B07419" },
-  cash: { bg: "#EAF3E6", fg: "#49773F" },
+  invest: { bg: "#efe7fc", fg: "#794bb5" },
+  cash: { bg: "#fff2d6", fg: "#a76710" },
   savings: { bg: "#FFF0E1", fg: "#C86122" },
+  salary: { bg: "#e2f3ec", fg: "#1b7955" },
+  currency: { bg: "#e0f1fa", fg: "#20709f" },
+  reserve: { bg: "#e5edfb", fg: "#4160a8" },
+  travel: { bg: "#dcf1f4", fg: "#127987" },
+  home: { bg: "#e5f4ea", fg: "#237653" },
+  other: { bg: "#eeeaf2", fg: "#6d6278" },
 };
 
 const ACCOUNT_TONES_DARK: Partial<Record<AccountIconKey, TonePair>> = {
@@ -107,6 +126,12 @@ const ACCOUNT_TONES_DARK: Partial<Record<AccountIconKey, TonePair>> = {
   invest: { bg: "#44371F", fg: "#EAC16F" },
   cash: { bg: "#2B3C29", fg: "#9FD193" },
   savings: { bg: "#4A3122", fg: "#F4B082" },
+  salary: { bg: "#224237", fg: "#8ad7b3" },
+  currency: { bg: "#243745", fg: "#80c8ee" },
+  reserve: { bg: "#23354c", fg: "#91b4f4" },
+  travel: { bg: "#1f3b42", fg: "#80d3df" },
+  home: { bg: "#233d33", fg: "#8dd6ac" },
+  other: { bg: "#3a313d", fg: "#d8bfd8" },
 };
 
 export function accountTone(iconKey: AccountIconKey, isDark = false): TonePair {
@@ -120,6 +145,7 @@ export function accountTone(iconKey: AccountIconKey, isDark = false): TonePair {
 }
 
 export interface HeroCardColors {
+  end: string;
   bg: string;
   ink: string;
   muted: string;
@@ -129,32 +155,14 @@ export interface HeroCardColors {
 }
 
 export function heroCardColors(theme: MD3Theme): HeroCardColors {
-  if (theme.dark) {
-    return {
-      bg: "#32283C",
-      ink: "#F7EAE0",
-      muted: "rgba(247,234,224,0.68)",
-      divider: "rgba(255,255,255,0.12)",
-      accent: "#F0B38E",
-      income: "#94D1AD",
-    };
-  }
-  if (theme.colors?.primary !== tokens.color.primary) {
-    return {
-      bg: "#2D4A38",
-      ink: "#FFFFFF",
-      muted: "rgba(255,255,255,0.74)",
-      divider: "rgba(255,255,255,0.16)",
-      accent: "#B8E0C4",
-      income: "#9EE3BD",
-    };
-  }
+  const sage = theme.colors?.primary === "#30674e";
   return {
-    bg: "#3B2D44",
-    ink: "#FFFFFF",
-    muted: "rgba(255,255,255,0.72)",
+    bg: theme.dark ? "#322a40" : sage ? "#1d4038" : "#392b45",
+    end: theme.dark ? "#56405a" : sage ? "#406655" : "#5b3b59",
+    ink: "#ffffff",
+    muted: "rgba(255,255,255,0.75)",
     divider: "rgba(255,255,255,0.14)",
-    accent: "#F2B892",
-    income: "#9EE3BD",
+    accent: sage ? "#d1ecc9" : "#ffbc8c",
+    income: "#9ce6c0",
   };
 }

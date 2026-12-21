@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { GroupedFields } from "./Panel";
 import { FlatList, Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { RadioButton, Searchbar, Text, useTheme } from "react-native-paper";
 import { MIN_TOUCH_TARGET } from "../constants";
@@ -16,6 +17,8 @@ interface ChoiceFieldProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   compact?: boolean;
+  onDark?: boolean;
+  icon?: string;
 }
 const ICON_SIZE = 18;
 export function ChoiceField({
@@ -25,10 +28,13 @@ export function ChoiceField({
   onChange,
   disabled,
   compact = false,
+  onDark = false,
+  icon,
 }: ChoiceFieldProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const theme = useTheme();
+  const grouped = useContext(GroupedFields);
   const current = options.find((option) => option.value === value);
   const display = current?.label ?? "请选择";
   return (
@@ -46,8 +52,17 @@ export function ChoiceField({
         style={[
           compact ? styles.pill : styles.row,
           {
-            backgroundColor: theme.colors.surface,
-            borderColor: theme.colors.outlineVariant,
+            backgroundColor: onDark ? "transparent" : theme.colors.surface,
+            ...(grouped
+              ? {
+                  borderRadius: 0,
+                  borderWidth: 0,
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  paddingHorizontal: 8,
+                }
+              : {}),
+            borderColor: onDark ? "transparent" : theme.colors.outlineVariant,
+            ...(onDark ? { paddingHorizontal: 0 } : {}),
             opacity: disabled ? 0.45 : 1,
           },
         ]}
@@ -57,21 +72,41 @@ export function ChoiceField({
             <Text
               variant="labelLarge"
               numberOfLines={1}
-              style={{ color: theme.colors.onSurface, flexShrink: 1 }}
+              style={{
+                color: onDark ? "#ffffff" : theme.colors.onSurface,
+                flexShrink: 1,
+              }}
             >
               {display}
             </Text>
             <AppIcon
               name="chevron-down"
               size={ICON_SIZE}
-              color={theme.colors.onSurfaceVariant}
+              color={onDark ? "#ffffff" : theme.colors.onSurfaceVariant}
             />
           </View>
         ) : (
           <>
+            {icon && (
+              <View
+                style={{
+                  padding: 8,
+                  borderRadius: 11,
+                  backgroundColor: theme.dark
+                    ? theme.colors.surfaceVariant
+                    : "#e8f1fb",
+                }}
+              >
+                <AppIcon
+                  name={icon}
+                  size={18}
+                  color={theme.dark ? theme.colors.primary : "#3b6fa6"}
+                />
+              </View>
+            )}
             <Text
               variant="bodyMedium"
-              style={{ color: theme.colors.onSurfaceVariant }}
+              style={{ color: theme.colors.onSurface, fontWeight: "600" }}
             >
               {label}
             </Text>
@@ -93,18 +128,31 @@ export function ChoiceField({
         )}
       </Pressable>
       {isOpen ? (
-        <FormSheet title={label} onClose={() => setIsOpen(false)}>
-          <Searchbar
-            icon="magnify"
-            clearIcon="close"
-            searchAccessibilityLabel="搜索"
-            clearAccessibilityLabel="清空搜索"
-            placeholder="搜索选项"
-            accessibilityLabel="搜索选项"
-            value={query}
-            onChangeText={setQuery}
-          />
+        <FormSheet bottomSheet title={label} onClose={() => setIsOpen(false)}>
+          {(!compact || options.length > 6) && (
+            <Searchbar
+              icon="magnify"
+              clearIcon="close"
+              searchAccessibilityLabel="搜索"
+              clearAccessibilityLabel="清空搜索"
+              placeholder="搜索选项"
+              accessibilityLabel="搜索选项"
+              value={query}
+              onChangeText={setQuery}
+            />
+          )}
           <FlatList
+            ListEmptyComponent={
+              <Text
+                style={{
+                  textAlign: "center",
+                  color: theme.colors.onSurfaceVariant,
+                  padding: 16,
+                }}
+              >
+                没有匹配项，请更换关键词
+              </Text>
+            }
             scrollEnabled={false}
             data={options.filter((option) =>
               option.label.toLowerCase().includes(query.toLowerCase()),
@@ -130,12 +178,12 @@ export function ChoiceField({
 }
 const styles = StyleSheet.create({
   row: {
-    minHeight: MIN_TOUCH_TARGET + 4,
+    minHeight: MIN_TOUCH_TARGET,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    marginBottom: 10,
+
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -163,5 +211,5 @@ const styles = StyleSheet.create({
     gap: 6,
     minWidth: 0,
   },
-  value: { fontWeight: "600", flexShrink: 1, textAlign: "right" },
+  value: { fontWeight: "400", flexShrink: 1, textAlign: "right" },
 });

@@ -5,10 +5,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { EMPTY_LEDGER } from "@hamster-ledger/core";
 import { AssetTrendPanel } from "../../apps/mobile/src/screens/AssetTrendPanel";
 vi.mock("react-native", () => ({
+  Pressable: "button",
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: <Styles,>(styles: Styles): Styles => styles },
 }));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
+  Text: "span",
   Button: ({
     children,
     onPress,

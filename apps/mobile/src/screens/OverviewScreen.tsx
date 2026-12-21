@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { HIDDEN_AMOUNT, MONTH_KEY_LENGTH } from "../constants";
+import { HIDDEN_AMOUNT } from "../constants";
 const RECENT_RECORD_LIMIT = 5;
 const MIN_SUMMARY_METRIC_WIDTH = 132;
 import { StyleSheet, View } from "react-native";
@@ -9,6 +9,8 @@ import {
   money,
   summarize,
   periodRecords,
+  cycleMonthForDate,
+  ledgerPeriods,
   reportGroups,
   budgetProgress,
   pendingReviewCount,
@@ -62,26 +64,15 @@ export const OverviewScreen = memo(function OverviewScreen({
   const budget = budgetProgress(ledger, month).find(
     (item) => item.category === null,
   );
-  const months = [
-    ...new Set([
-      month,
-      localNow().slice(0, MONTH_KEY_LENGTH),
-      ...ledger.records.map((record) => record.date.slice(0, MONTH_KEY_LENGTH)),
-    ]),
-  ]
-    .sort()
-    .reverse();
+  const months = ledgerPeriods(
+    ledger,
+    cycleMonthForDate(localNow(), ledger.preferences?.cycleStartDay ?? 1),
+    month,
+  );
   const amount = (value: number): string =>
     isAmountHidden ? HIDDEN_AMOUNT : `¥${money(value)}`;
   return (
     <Screen>
-      <Text
-        variant="headlineLarge"
-        accessibilityRole="header"
-        style={{ fontWeight: "700" }}
-      >
-        这个月，花得清楚
-      </Text>
       {isDemo ? <Text>示例账本 · 以下均为虚拟数据</Text> : null}
       <ChoiceField
         label="账期"

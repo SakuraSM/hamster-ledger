@@ -137,41 +137,57 @@ export function ImportScreen({
   if (controller.mode === "demo")
     return (
       <Screen>
-        <Text variant="headlineSmall" accessibilityRole="header">
-          账单放进来
-        </Text>
-        <Text>
-          {personalBook
-            ? "真实账单会保存在「我的账本」，与示例数据分开。"
-            : "当前身份无法使用个人账本，请在账本管理中切换到可用账本后再导入。"}
-        </Text>
-        <Button
-          mode="contained"
-          disabled={!personalBook}
-          onPress={() => {
-            if (personalBook) controller.switchMode("personal");
+        <View
+          style={{
+            padding: 16,
+            gap: 12,
+            borderRadius: 18,
+            backgroundColor: theme.colors.surface,
           }}
         >
-          使用我的账本导入
-        </Button>
+          <Text variant="titleMedium">选择导入账本</Text>
+          <Text>
+            {personalBook
+              ? "真实账单会保存在「我的账本」，与示例数据分开。"
+              : "当前身份无法使用个人账本，请在账本管理中切换到可用账本后再导入。"}
+          </Text>
+          <Button
+            mode="contained"
+            disabled={!personalBook}
+            onPress={() => {
+              if (personalBook) controller.switchMode("personal");
+            }}
+          >
+            使用我的账本导入
+          </Button>
+        </View>
       </Screen>
     );
   return (
     <>
       <Screen>
-        <Text variant="headlineSmall" accessibilityRole="header">
-          账单放进来
-        </Text>
-        <Text>
-          支持支付宝、微信与银行 CSV / Excel。单文件最多 10 MB、15,000
-          行，内容在本机处理。
-        </Text>
-        <Text>
-          导入到：
-          {controller.books.find((book) => book.id === controller.mode)?.name}
-        </Text>
         <View
           style={{
+            borderRadius: 18,
+            padding: 15,
+            gap: 8,
+            backgroundColor: theme.colors.surface,
+          }}
+        >
+          <Text variant="titleMedium">
+            导入到{" "}
+            {controller.books.find((book) => book.id === controller.mode)?.name}
+          </Text>
+          <Text
+            variant="bodySmall"
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
+            支持支付宝、微信和银行账单。文件在本机解析，核对后再入账。
+          </Text>
+        </View>
+        <View
+          style={{
+            backgroundColor: theme.colors.surface,
             borderWidth: 1,
             borderStyle: "dashed",
             borderColor: theme.colors.outlineVariant,
@@ -182,9 +198,11 @@ export function ImportScreen({
           }}
         >
           <Text variant="titleLarge">选择 CSV / Excel</Text>
-          <Text>UTF-8 / GB18030 · 单文件 10 MB 内</Text>
+          <Text variant="bodySmall">
+            UTF-8 / GB18030 · 单文件 10 MB、15,000 行内
+          </Text>
           <Button
-            mode="outlined"
+            mode="contained"
             icon="file-upload-outline"
             contentStyle={{ minHeight: 48 }}
             loading={isReading}

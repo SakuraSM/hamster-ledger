@@ -97,14 +97,15 @@ export function BalanceCalibration({
   }
   return (
     <FormSheet
-      title="校准账户余额"
-      onClose={onClose}
-      hasUnsavedChanges={hasUnsavedChanges}
+      bottomSheet={isReviewing && !!form.preview}
+      title={isReviewing ? "确认校准" : "校准账户余额"}
+      onClose={isReviewing ? () => setReviewing(false) : onClose}
+      hasUnsavedChanges={!isReviewing && hasUnsavedChanges}
     >
       {isReviewing && form.preview ? (
         <>
           <Text
-            variant="headlineMedium"
+            variant="titleMedium"
             accessibilityRole="header"
             style={styles.strong}
           >
@@ -174,13 +175,6 @@ export function BalanceCalibration({
         </>
       ) : (
         <>
-          <Text
-            variant="headlineMedium"
-            accessibilityRole="header"
-            style={styles.strong}
-          >
-            核对实际余额
-          </Text>
           <Text>{account.name} · 差额只调整资产，不记作收入或支出。</Text>
           <TextInput
             mode="outlined"

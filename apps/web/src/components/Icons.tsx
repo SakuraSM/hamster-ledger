@@ -1,3 +1,8 @@
+import { FilmSlateIcon } from "@phosphor-icons/react/dist/csr/FilmSlate";
+import { FirstAidKitIcon } from "@phosphor-icons/react/dist/csr/FirstAidKit";
+import { BasketIcon } from "@phosphor-icons/react/dist/csr/Basket";
+import { DotsThreeCircleIcon } from "@phosphor-icons/react/dist/csr/DotsThreeCircle";
+import { QuestionIcon } from "@phosphor-icons/react/dist/csr/Question";
 import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
 import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
 import { ShieldCheckIcon } from "@phosphor-icons/react/dist/csr/ShieldCheck";
@@ -101,13 +106,26 @@ export function CategoryIcon({
     餐饮: ForkKnifeIcon,
     居住: HouseIcon,
     交通: TrainIcon,
-    日用: ShoppingCartIcon,
+    日用: BasketIcon,
+    医疗: FirstAidKitIcon,
+    娱乐: FilmSlateIcon,
+    其他: DotsThreeCircleIcon,
+    待分类: QuestionIcon,
     工资: BriefcaseIcon,
   };
   const Icon = /咖啡|星巴克/.test(merchant)
     ? CoffeeIcon
-    : (iconMap[category] ?? WalletIcon);
-  return <Icon size={22} weight="duotone" aria-hidden="true" />;
+    : Object.hasOwn(iconMap, category)
+      ? iconMap[category]!
+      : TagIcon;
+  return (
+    <Icon
+      size={22}
+      data-category={category}
+      weight="duotone"
+      aria-hidden="true"
+    />
+  );
 }
 interface SourceIconProps {
   source: Source;

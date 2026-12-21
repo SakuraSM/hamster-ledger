@@ -10,6 +10,7 @@ import {
   budgetProgress,
   categoryNames,
   cycleRange,
+  addDays,
   money,
   saveBudget,
   type Ledger,
@@ -91,7 +92,7 @@ export function BudgetPage({
   return (
     <section className="planning-page">
       <div className="page-heading">
-        <h1>给生活留一点余量</h1>
+        <h1>预算管理</h1>
         <p>按账期规划支出，退款会抵扣已用预算。</p>
       </div>
       <DateField
@@ -102,7 +103,7 @@ export function BudgetPage({
         onChange={(value) => value && onMonth(value)}
       />
       <p className="muted">
-        账期 {range.start} 至 {range.end}（不含结束日）
+        账期 {range.start} 至 {addDays(range.end, -1)}
       </p>
       <form className="panel inline-form budget-form" onSubmit={save}>
         <Choice
@@ -186,7 +187,7 @@ export function BudgetPage({
               </Button>
             </div>
             <p className="muted">
-              {budget.start} 至 {budget.end}（不含结束日）
+              {budget.start} 至 {addDays(budget.end, -1)}
             </p>
             <p className="muted">
               本期预算 {amountLabel(budget.amount)} + 上期结转{" "}

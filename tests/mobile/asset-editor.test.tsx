@@ -15,7 +15,24 @@ import { AccountEditor } from "../../apps/mobile/src/screens/AccountEditor";
 vi.mock("../../apps/mobile/src/screens/AccountIconPicker", () => ({
   AccountIconPicker: () => null,
 }));
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityState,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityState?: { selected: boolean };
+  }) => (
+    <button onClick={onPress} aria-pressed={accessibilityState?.selected}>
+      {children}
+    </button>
+  ),
+}));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
     children,
@@ -25,11 +42,11 @@ vi.mock("react-native-paper", () => ({
     onPress: () => void;
   }) => <button onClick={onPress}>{children}</button>,
   TextInput: ({
-    label,
+    accessibilityLabel: label,
     value,
     onChangeText,
   }: {
-    label: string;
+    accessibilityLabel: string;
     value: string;
     onChangeText: (value: string) => void;
   }) => (
@@ -53,7 +70,18 @@ vi.mock("../../apps/mobile/src/ui/DateField", () => ({
   DateField: () => <span>余额确认时间</span>,
 }));
 vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
-  FormSheet: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  FormSheet: ({
+    children,
+    footer,
+  }: {
+    children: ReactNode;
+    footer: ReactNode;
+  }) => (
+    <main>
+      {children}
+      {footer}
+    </main>
+  ),
 }));
 vi.mock("../../apps/mobile/src/ui/Screen", () => ({
   ErrorMessage: ({ message }: { message: string }) =>

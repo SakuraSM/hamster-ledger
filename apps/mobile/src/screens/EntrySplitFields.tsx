@@ -55,6 +55,7 @@ export function EntrySplitFields({
                 />
               ) : (
                 <TextInput
+                  mode="outlined"
                   label="成员名称"
                   value={split.memberId}
                   onChangeText={(value) =>
@@ -69,6 +70,7 @@ export function EntrySplitFields({
               )}
               {draft.splitMode !== "equal" ? (
                 <TextInput
+                  mode="outlined"
                   label={
                     draft.splitMode === "weighted"
                       ? "比例（正整数）"

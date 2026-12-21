@@ -829,10 +829,6 @@ main:focus {
     padding-left: 27px;
     padding-right: 27px;
   }
-  .inbox-workspace {
-    margin-left: -27px;
-    margin-right: -27px;
-  }
   .summary {
     gap: 16px;
   }
@@ -933,10 +929,6 @@ main:focus {
     padding-left: 26px;
     padding-right: 26px;
   }
-  .inbox-workspace {
-    margin-left: -26px;
-    margin-right: -26px;
-  }
   .top-actions {
     gap: 12px;
   }
@@ -1015,10 +1007,6 @@ main:focus {
     padding: 10px 20px;
     min-height: 76px;
     gap: 8px;
-  }
-  .inbox-workspace {
-    margin-left: -20px;
-    margin-right: -20px;
   }
   .breadcrumb {
     display: none;
@@ -1355,5 +1343,49 @@ main:focus {
   .topbar .month-picker > .mantine-InputWrapper-root {
     flex: 1;
     width: auto;
+  }
+}
+
+.topbar .month-picker {
+  gap: 3px;
+}
+.topbar .month-picker > button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 40px;
+  color: var(--ink);
+  border-radius: 10px;
+}
+.topbar .month-picker > button:enabled:hover {
+  background: var(--sidebar);
+}
+.topbar .month-picker > button:disabled {
+  opacity: 0.36;
+}
+@media (max-width: 700px) {
+  .topbar .month-picker > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .topbar .month-picker input {
+    text-align: center;
+  }
+}
+@media (min-width: 701px) {
+  .main-nav {
+    gap: 3px;
+    margin-top: 18px;
+  }
+  .sidebar .nav-item {
+    height: 44px;
+    border-radius: 11px;
+  }
+  .sidebar .nav-item > svg {
+    width: 21px;
+    height: 21px;
+  }
+  .sidebar .nav-item.active {
+    font-weight: 650;
   }
 }

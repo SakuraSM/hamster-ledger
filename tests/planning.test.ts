@@ -6,6 +6,8 @@ import {
   restoreEntry,
   summarize,
   cycleRange,
+  ledgerPeriods,
+  DEFAULT_PREFERENCES,
   saveBudget,
   budgetProgress,
   saveRecurring,
@@ -90,6 +92,26 @@ describe("manual entries and deletion", () => {
   });
 });
 describe("budgets and recurring dates", () => {
+  it("offers the previous cycle for new books and groups records by the actual start day", () => {
+    expect(ledgerPeriods(EMPTY_LEDGER, "2027-01", "")).toEqual([
+      "2027-01",
+      "2026-12",
+    ]);
+    const ledger = saveEntry(EMPTY_LEDGER, {
+      ...input,
+      date: "2024-03-01 12:00:00",
+    });
+    const custom = {
+      ...ledger,
+      preferences: { ...DEFAULT_PREFERENCES, cycleStartDay: 31 },
+    };
+    expect(ledgerPeriods(custom, "2024-05", "2024-01")).toEqual([
+      "2024-05",
+      "2024-04",
+      "2024-02",
+      "2024-01",
+    ]);
+  });
   it("clamps cycle boundaries to month end and handles leap years", () => {
     expect(cycleRange("2024-02", 31)).toEqual({
       start: "2024-02-29",

@@ -146,9 +146,6 @@ export function CategoriesScreen({
           应用所选模板
         </Button>
       </Section>
-      <Text variant="headlineSmall" accessibilityRole="header">
-        分类管理
-      </Text>
       <Text>
         重命名会同步更新历史账单、预算与分类规则，归档会保留历史记录。
       </Text>

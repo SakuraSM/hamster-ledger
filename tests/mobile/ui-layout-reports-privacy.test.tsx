@@ -5,7 +5,23 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { DEFAULT_PREFERENCES, type Ledger } from "@hamster-ledger/core";
 import { ReportsScreen } from "../../apps/mobile/src/screens/ReportsScreen";
+vi.mock("../../apps/mobile/src/ui/ChoiceField", () => ({
+  ChoiceField: () => null,
+}));
 vi.mock("react-native", () => ({
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityState,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityState?: { selected: boolean };
+  }) => (
+    <button onClick={onPress} aria-pressed={accessibilityState?.selected}>
+      {children}
+    </button>
+  ),
   StyleSheet: { create: <T,>(styles: T) => styles, hairlineWidth: 1 },
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
@@ -45,10 +61,22 @@ vi.mock("../../apps/mobile/src/ui/ReportRangePresets", () => ({
   ReportRangePresets: () => null,
 }));
 vi.mock("../../apps/mobile/src/ui/ReportDateControls", () => ({
-  ReportDateControls: ({ start, end }: { start: string; end: string }) => (
-    <span>
-      {start} 至 {end}
-    </span>
+  ReportDateControls: ({
+    start,
+    end,
+    summary,
+  }: {
+    start: string;
+    end: string;
+    summary: ReactNode;
+  }) => (
+    <>
+      {" "}
+      {summary}
+      <span>
+        {start} 至 {end}
+      </span>
+    </>
   ),
 }));
 vi.mock("../../apps/mobile/src/ui/DateField", () => ({
@@ -90,7 +118,7 @@ it("hides report totals, amount charts and detail lists while retaining range co
   expect(view.container.textContent).not.toContain("8.88");
   expect(screen.queryByText("金额图表")).toBeNull();
   expect(screen.getByText(/金额已隐藏/)).toBeTruthy();
-  expect(screen.getAllByText("报表筛选").length).toBeGreaterThan(0);
+  expect(screen.getByRole("button", { name: "标签" })).toBeTruthy();
 });
 it("opens the selected ledger cycle instead of an unrelated current month", () => {
   const example = createDemoLedger();

@@ -47,6 +47,7 @@ export function AppHeader({
   onImport,
 }: AppHeaderProps): React.JSX.Element {
   const auth = useAuth();
+  const periodIndex = months.indexOf(month);
   return (
     <header className="topbar">
       <UnstyledButton
@@ -70,8 +71,15 @@ export function AppHeader({
       </div>
       <div className="top-actions">
         {page === "overview" || page === "transactions" ? (
-          <label className="month-picker">
-            <Icons.Calendar size={20} />
+          <div className="month-picker" role="group" aria-label="切换账期">
+            <UnstyledButton
+              aria-label="上个账期"
+              type="button"
+              disabled={periodIndex < 0 || !months[periodIndex + 1]}
+              onClick={() => onMonth(months[periodIndex + 1])}
+            >
+              <Icons.Caret size={17} style={{ transform: "rotate(180deg)" }} />
+            </UnstyledButton>
             <Choice
               aria-label="月份"
               value={month}
@@ -87,7 +95,15 @@ export function AppHeader({
                 </option>
               ))}
             </Choice>
-          </label>
+            <UnstyledButton
+              aria-label="下个账期"
+              type="button"
+              disabled={periodIndex <= 0}
+              onClick={() => onMonth(months[periodIndex - 1])}
+            >
+              <Icons.Caret size={17} />
+            </UnstyledButton>
+          </div>
         ) : (
           <span className="mode-label">
             {mode === "demo" ? "示例数据" : "我的账本"}

@@ -1,3 +1,5 @@
+import { Panel } from "../ui/Panel";
+import { View } from "react-native";
 import { ReceiptAction } from "./ReceiptAction";
 const LIST_PAGE_SIZE = 30;
 import { DraftAttachments } from "./DraftAttachments";
@@ -65,72 +67,77 @@ export function AiScreen({
     canManage = ["owner", "admin"].includes(controller.network?.role ?? "");
   return (
     <Screen>
-      <Text variant="headlineSmall" accessibilityRole="header">
-        AI 记账与凭证
-      </Text>
-      <Text>
-        一句话或一张图生成多笔草稿，默认核对后入账。文本可用分号或换行分隔。
-      </Text>
-      <TextInput
-        label="账单描述"
-        accessibilityLabel="账单描述"
-        multiline
-        value={ai.text}
-        onChangeText={ai.setText}
-      />
-      <Button
-        mode="outlined"
-        icon="image-outline"
-        onPress={() => void select(false)}
-        disabled={ai.isBusy}
-      >
-        选择图片
-      </Button>
-      <Button
-        mode="outlined"
-        icon="camera-outline"
-        onPress={() => void select(true)}
-        disabled={ai.isBusy}
-      >
-        拍摄凭证
-      </Button>
-      {ai.images.map((image) => (
-        <Button
-          key={image.id}
-          icon="close"
-          onPress={() => ai.removeImage(image.id)}
+      <Panel title="文字与凭证">
+        <Text variant="bodySmall">
+          每行写一笔，也可以选择图片或拍摄凭证。识别后逐笔核对。
+        </Text>
+        <TextInput
+          mode="outlined"
+          placeholder="例如，午餐 32 元，地铁 5 元"
+          label="账单描述"
+          accessibilityLabel="账单描述"
+          multiline
+          value={ai.text}
+          onChangeText={ai.setText}
+        />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button
+            style={{ flex: 1 }}
+            mode="contained-tonal"
+            icon="image-outline"
+            onPress={() => void select(false)}
+            disabled={ai.isBusy}
+          >
+            选择图片
+          </Button>
+          <Button
+            style={{ flex: 1 }}
+            mode="contained-tonal"
+            icon="camera-outline"
+            onPress={() => void select(true)}
+            disabled={ai.isBusy}
+          >
+            拍摄凭证
+          </Button>
+        </View>
+        {ai.images.map((image) => (
+          <Button
+            key={image.id}
+            icon="close"
+            onPress={() => ai.removeImage(image.id)}
+          >
+            {isAmountHidden ? "已选图片" : image.name}
+          </Button>
+        ))}
+        <Text>
+          {model.profile.config
+            ? `图片将发送至 ${model.profile.config.endpoint} · ${model.profile.config.model}`
+            : "当前使用本地文本规则，图片识别不可用。"}
+        </Text>
+        <Checkbox.Item
+          label="对此联网账本开启 AI 自动入账"
+          status={ai.isAutoPost ? "checked" : "unchecked"}
+          disabled={!bookId || !canManage || ai.isBusy}
+          onPress={() => void ai.setAutoPost(!ai.isAutoPost)}
+        />
+        <Text variant="bodySmall">
+          只自动保存字段完整、账户明确且无重复疑点的普通收支。
+        </Text>
+        <ReceiptAction
+          loading={ai.isBusy}
+          disabled={ai.isBusy || controller.isSaving || model.isLoading}
+          onPress={() => void ai.recognize()}
         >
-          {isAmountHidden ? "已选图片" : image.name}
-        </Button>
-      ))}
-      <Text>
-        {model.profile.config
-          ? `图片将发送至 ${model.profile.config.endpoint} · ${model.profile.config.model}`
-          : "当前使用本地文本规则，图片识别不可用。"}
-      </Text>
-      <Checkbox.Item
-        label="对此联网账本开启 AI 自动入账"
-        status={ai.isAutoPost ? "checked" : "unchecked"}
-        disabled={!bookId || !canManage || ai.isBusy}
-        onPress={() => void ai.setAutoPost(!ai.isAutoPost)}
-      />
-      <Text variant="bodySmall">
-        只自动保存字段完整、账户明确且无重复疑点的普通收支。
-      </Text>
-      <ReceiptAction
-        loading={ai.isBusy}
-        disabled={ai.isBusy || controller.isSaving || model.isLoading}
-        onPress={() => void ai.recognize()}
-      >
-        识别并生成草稿
-      </ReceiptAction>
-      <ErrorMessage
-        message={
-          isAmountHidden && (ai.error || imageError)
-            ? "操作失败，请核对输入或网络。"
-            : ai.error || imageError
-        }
-      />
+          识别并生成草稿
+        </ReceiptAction>
+        <ErrorMessage
+          message={
+            isAmountHidden && (ai.error || imageError)
+              ? "操作失败，请核对输入或网络。"
+              : ai.error || imageError
+          }
+        />
+      </Panel>
       <Text variant="titleMedium">待确认草稿（{pending.length}）</Text>
       {pending.length > visibleCount && (
         <Button

@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import type { LedgerMode } from "@hamster-ledger/core";
+import { cycleMonthForDate, type LedgerMode } from "@hamster-ledger/core";
 import { localNow } from "../platform/runtime";
-import { MONTH_KEY_LENGTH } from "../constants";
-export function useBookMonth(mode: LedgerMode) {
-  const [month, setMonth] = useState("2026-09");
+export function useBookMonth(mode: LedgerMode, startDay: number) {
+  const current = cycleMonthForDate(localNow(), startDay);
+  const [month, setMonth] = useState(current);
   useEffect(() => {
-    setMonth(
-      mode === "demo" ? "2026-09" : localNow().slice(0, MONTH_KEY_LENGTH),
-    );
-  }, [mode]);
+    setMonth(current);
+  }, [mode, current]);
   return [month, setMonth] as const;
 }

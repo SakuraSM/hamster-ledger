@@ -18,7 +18,11 @@ import {
 import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { AssetTransfer } from "../../apps/mobile/src/screens/AssetTransfer";
 
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
   Text: ({
     children,
     accessibilityLabel,
@@ -40,16 +44,18 @@ vi.mock("react-native-paper", () => ({
     </button>
   ),
   TextInput: ({
+    accessibilityLabel,
     label,
     value,
     onChangeText,
   }: {
-    label: string;
+    accessibilityLabel?: string;
+    label?: string;
     value: string;
     onChangeText: (value: string) => void;
   }) => (
     <label>
-      {label}
+      {accessibilityLabel ?? label}
       <input
         value={value}
         onChange={(event) => onChangeText(event.currentTarget.value)}
@@ -111,7 +117,18 @@ vi.mock("../../apps/mobile/src/ui/DateField", () => ({
   ),
 }));
 vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
-  FormSheet: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  FormSheet: ({
+    children,
+    footer,
+  }: {
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
+    <main>
+      {children}
+      {footer}
+    </main>
+  ),
 }));
 vi.mock("../../apps/mobile/src/ui/Screen", () => ({
   ErrorMessage: ({ message }: { message: string }) => <span>{message}</span>,
@@ -228,6 +245,8 @@ it("previews both balances from real projections and saves a 500 yuan repayment 
   fireEvent.change(screen.getByLabelText("付款资产账户"), {
     target: { value: bank.id },
   });
+  fireEvent.click(screen.getByRole("button", { name: "预览还款" }));
+  expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "确认记录还款" }));
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   const saved: Ledger = onSave.mock.calls[0][0];
@@ -301,6 +320,8 @@ it.each(["asset", "liability"] as const)(
     expect(screen.getByText(/还款时间.*已归档.*无法预览/)).toBeTruthy();
     expect(screen.queryByText(/净资产不变/)).toBeNull();
     expect(screen.queryByText(/付款账户.*还款后/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "预览还款" }));
+    expect(onSave).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "确认记录还款" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     const saved: Ledger = onSave.mock.calls[0][0];
@@ -403,4 +424,39 @@ it("masks both values and liability direction in visual and accessible text and 
   expect(screen.getByText(/当前预存余额.*¥800\.00/)).toBeTruthy();
   expect(screen.getByText(/负债账户.*-¥800\.00.*-¥1,300\.00/)).toBeTruthy();
   expect(screen.getByText(/净资产不变/)).toBeTruthy();
+});
+
+it("requires another preview when the ledger changes before confirmation", () => {
+  const { ledger, bank, card } = repaymentLedger();
+  const onSave = vi.fn();
+  const view = render(
+    <AssetTransfer
+      ledger={ledger}
+      account={card}
+      onSave={onSave}
+      onClose={vi.fn()}
+    />,
+  );
+  enterRepayment(bank);
+  fireEvent.click(screen.getByRole("button", { name: "预览还款" }));
+  expect(screen.getByRole("button", { name: "确认记录还款" })).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
+  view.rerender(
+    <AssetTransfer
+      ledger={{
+        ...ledger,
+        accounts: ledger.accounts.map((account) =>
+          account.id === bank.id
+            ? { ...account, openingBalance: 123 }
+            : account,
+        ),
+      }}
+      account={card}
+      onSave={onSave}
+      onClose={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "确认记录还款" })).toBeNull();
+  expect(screen.getByText(/账本已更新/)).toBeTruthy();
+  expect(onSave).not.toHaveBeenCalled();
 });

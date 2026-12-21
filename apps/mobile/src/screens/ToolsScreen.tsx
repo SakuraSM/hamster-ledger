@@ -1,3 +1,4 @@
+import { accountTone } from "../ui/category-glyphs";
 import { type Ledger } from "@hamster-ledger/core";
 import { Pressable, StyleSheet, View } from "react-native";
 import { List, Text, useTheme } from "react-native-paper";
@@ -107,11 +108,11 @@ const TOOL_ICON_SIZE = 22;
 const GROUPS = [
   {
     title: "记录与核对",
-    keys: ["import", "calendar", "ai", "payment-inbox", "review"],
+    keys: ["import", "ai", "payment-inbox", "review"],
   },
   {
     title: "预算与计划",
-    keys: ["budgets", "recurring", "planning", "notifications"],
+    keys: ["recurring", "planning", "notifications"],
   },
   { title: "账本与数据", keys: ["books", "network", "sync", "backup"] },
   { title: "账号与偏好", keys: ["account", "categories", "preferences"] },
@@ -119,6 +120,7 @@ const GROUPS = [
 export function ToolsScreen({
   onSelect,
   ledger,
+  bookName,
   storageDescription,
   onAssets,
   onOverview,
@@ -126,12 +128,18 @@ export function ToolsScreen({
 }: {
   onSelect: (page: ToolPage) => void;
   ledger: Ledger;
+  bookName?: string;
   storageDescription: string;
   onAssets: () => void;
   onOverview: () => void;
   onReports: () => void;
 }): React.JSX.Element {
   const theme = useTheme();
+  const tones = (index: number) =>
+    accountTone(
+      (["bank", "invest", "wallet", "savings", "card"] as const)[index % 5],
+      theme.dark,
+    );
   const shortcuts = [
     { title: "收支总览", icon: "home-outline", onPress: onOverview },
     { title: "收支报表", icon: "chart-pie", onPress: onReports },
@@ -148,26 +156,34 @@ export function ToolsScreen({
   ];
   return (
     <Screen>
-      <View
-        style={[
-          styles.status,
-          { backgroundColor: theme.colors.secondaryContainer },
-        ]}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onSelect("sync")}
+        style={[styles.status, { backgroundColor: theme.colors.surface }]}
       >
-        <AppIcon
-          name="shield-check-outline"
-          size={TOOL_ICON_SIZE}
-          color={theme.colors.primary}
-        />
-        <Text
-          variant="bodyMedium"
-          style={{ flex: 1, color: theme.colors.onSecondaryContainer }}
+        <View
+          style={{ padding: 8, backgroundColor: tones(2).bg, borderRadius: 12 }}
         >
-          {storageDescription}
+          <AppIcon name="shield-check-outline" size={20} color={tones(2).fg} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {bookName && <Text variant="titleMedium">{bookName}</Text>}
+          <Text
+            variant="bodySmall"
+            style={{ color: theme.colors.onSurfaceVariant }}
+          >
+            {storageDescription}
+          </Text>
+        </View>
+        <Text variant="labelLarge" style={{ color: theme.colors.primary }}>
+          同步
         </Text>
-      </View>
-      <View style={styles.shortcuts}>
-        {shortcuts.map((item) => (
+        <AppIcon name="chevron-right" size={15} color={theme.colors.primary} />
+      </Pressable>
+      <View
+        style={[styles.shortcuts, { backgroundColor: theme.colors.surface }]}
+      >
+        {shortcuts.map((item, i) => (
           <Pressable
             key={item.title}
             accessibilityRole="button"
@@ -185,13 +201,13 @@ export function ToolsScreen({
             <View
               style={[
                 styles.shortcutIcon,
-                { backgroundColor: theme.colors.secondaryContainer },
+                { backgroundColor: tones([1, 2, 0, 4][i]).bg },
               ]}
             >
               <AppIcon
                 name={item.icon}
                 size={SHORTCUT_ICON_SIZE}
-                color={theme.colors.primary}
+                color={tones([1, 2, 0, 4][i]).fg}
               />
             </View>
             <Text variant="labelMedium" numberOfLines={1}>
@@ -219,12 +235,9 @@ export function ToolsScreen({
       {GROUPS.map((group) => (
         <View key={group.title} style={styles.section}>
           <Text
-            variant="labelLarge"
+            variant="titleMedium"
             accessibilityRole="header"
-            style={[
-              styles.groupTitle,
-              { color: theme.colors.onSurfaceVariant },
-            ]}
+            style={[styles.groupTitle, { color: theme.colors.onSurface }]}
           >
             {group.title}
           </Text>
@@ -243,7 +256,11 @@ export function ToolsScreen({
                 <List.Item
                   key={tool.key}
                   title={tool.title}
-                  description={tool.description}
+                  titleStyle={{ fontWeight: "600", fontSize: 15 }}
+                  description={
+                    group.title === "记录与核对" ? tool.description : undefined
+                  }
+                  descriptionStyle={{ fontSize: 12, lineHeight: 18 }}
                   descriptionNumberOfLines={1}
                   onPress={() => onSelect(tool.key)}
                   style={[
@@ -257,13 +274,13 @@ export function ToolsScreen({
                     <View
                       style={[
                         styles.toolIcon,
-                        { backgroundColor: theme.colors.secondaryContainer },
+                        { backgroundColor: tones(index).bg },
                       ]}
                     >
                       <AppIcon
                         name={tool.icon}
                         size={TOOL_ICON_SIZE}
-                        color={theme.colors.primary}
+                        color={tones(index).fg}
                       />
                     </View>
                   )}
@@ -287,16 +304,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
   },
-  shortcuts: { flexDirection: "row", gap: 8 },
+  shortcuts: { flexDirection: "row", borderRadius: 18, overflow: "hidden" },
   shortcut: {
     flex: 1,
     minWidth: 0,
     alignItems: "center",
     gap: 8,
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 4,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
+
     overflow: "hidden",
   },
   shortcutIcon: {
@@ -307,16 +323,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   section: { gap: 6 },
-  groupTitle: { marginTop: 8, marginLeft: 4 },
+  groupTitle: { marginTop: 1, marginLeft: 4 },
   group: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
-  item: { minHeight: 64, paddingVertical: 8 },
+  item: { minHeight: 56, paddingVertical: 2 },
   toolIcon: {
-    width: 40,
-    height: 40,
+    width: 34,
+    height: 34,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",

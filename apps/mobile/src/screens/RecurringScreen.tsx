@@ -35,10 +35,7 @@ export function RecurringScreen({
   return (
     <>
       <Screen>
-        <Text variant="headlineSmall" accessibilityRole="header">
-          固定收支
-        </Text>
-        <Text>
+        <Text variant="bodySmall">
           在账本打开时补齐到期账单。同一次周期只生成一笔，暂停后保留历史账单。
         </Text>
         <ReceiptAction icon="plus" onPress={() => setEditor("new")}>

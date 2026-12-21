@@ -7,6 +7,25 @@ import { DEFAULT_PREFERENCES, type Ledger } from "@hamster-ledger/core";
 import type { LedgerController } from "@hamster-ledger/ledger-react";
 import { BudgetScreen } from "../../apps/mobile/src/screens/BudgetScreen";
 import { RecurringScreen } from "../../apps/mobile/src/screens/RecurringScreen";
+vi.mock("react-native", () => ({
+  View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  StyleSheet: { create: (v: unknown) => v },
+}));
+vi.mock("../../apps/mobile/src/ui/Icons", () => ({ AppIcon: () => null }));
+vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
+  FormSheet: ({
+    children,
+    footer,
+  }: {
+    children: ReactNode;
+    footer?: ReactNode;
+  }) => (
+    <section>
+      {children}
+      {footer}
+    </section>
+  ),
+}));
 vi.mock("react-native-paper", () => {
   const Container = ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
@@ -31,11 +50,11 @@ vi.mock("react-native-paper", () => {
       </button>
     ),
     TextInput: ({
-      label,
+      accessibilityLabel: label,
       value,
       onChangeText,
     }: {
-      label: string;
+      accessibilityLabel: string;
       value: string;
       onChangeText: (value: string) => void;
     }) => (
@@ -105,9 +124,7 @@ it("masks budget amounts and progress until a user explicitly chooses to edit", 
   const view = render(<BudgetScreen controller={controllerFor(ledger)} />);
   expect(view.container.textContent).not.toContain("888.00");
   expect(screen.queryByText("金额进度图")).toBeNull();
-  expect(
-    (screen.getByLabelText("预算金额（元）") as HTMLInputElement).value,
-  ).toBe("");
+  expect(screen.queryByLabelText("预算金额（元）")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "调整金额" }));
   expect(
     (screen.getByLabelText("预算金额（元）") as HTMLInputElement).value,

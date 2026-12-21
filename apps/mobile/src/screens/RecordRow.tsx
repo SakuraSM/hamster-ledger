@@ -25,7 +25,7 @@ const STATUS_LABEL = {
 };
 const TIME_START = 11;
 const MONTH_START = 5;
-const BADGE_SIZE = 40;
+const BADGE_SIZE = 38;
 const BADGE_ICON_SIZE = 22;
 export const RecordRow = memo(function RecordRow({
   record,
@@ -53,7 +53,7 @@ export const RecordRow = memo(function RecordRow({
     : `${record.date.slice(MONTH_START, DATE_KEY_LENGTH)} ${record.date.slice(TIME_START, MINUTE_TIMESTAMP_LENGTH)}`;
   const facts = isAmountHidden
     ? [when]
-    : [when, record.category, record.source].filter(Boolean);
+    : [when, record.category].filter(Boolean);
   return (
     <List.Item
       title={isAmountHidden ? "账单" : record.merchant}
@@ -61,7 +61,11 @@ export const RecordRow = memo(function RecordRow({
       titleStyle={styles.title}
       description={facts.join(" · ")}
       descriptionNumberOfLines={1}
-      descriptionStyle={{ color: theme.colors.onSurfaceVariant }}
+      descriptionStyle={{
+        fontSize: 12,
+        lineHeight: 17,
+        color: theme.colors.onSurfaceVariant,
+      }}
       onPress={() => onPress(record)}
       accessibilityLabel={
         isAmountHidden
@@ -119,15 +123,15 @@ export const RecordRow = memo(function RecordRow({
 });
 const styles = StyleSheet.create({
   row: {
-    minHeight: MIN_TOUCH_TARGET + 16,
-    paddingVertical: 6,
+    minHeight: MIN_TOUCH_TARGET + 9,
+    paddingVertical: 2,
     paddingHorizontal: 6,
   },
   title: { fontWeight: "600", fontSize: 15 },
   badge: {
     width: BADGE_SIZE,
     height: BADGE_SIZE,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",

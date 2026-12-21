@@ -1,4 +1,5 @@
 import { valuationLabels, type ValuationMetric } from "@hamster-ledger/core";
+import { Segments } from "../ui/Panel";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "react-native-paper";
@@ -30,19 +31,14 @@ export function AssetTrendPanel({
     : netWorthRangeStart({ end: selectedEnd, months });
   return (
     <View style={styles.content}>
-      <View style={styles.ranges}>
-        {(Object.keys(valuationLabels) as ValuationMetric[]).map((k) => (
-          <Button
-            key={k}
-            compact
-            mode={k === metric ? "contained-tonal" : "outlined"}
-            accessibilityState={{ selected: k === metric }}
-            onPress={() => setMetric(k)}
-          >
-            {valuationLabels[k]}
-          </Button>
-        ))}
-      </View>
+      <Segments
+        label="估值口径"
+        items={(Object.keys(valuationLabels) as ValuationMetric[]).map(
+          (value) => ({ value, label: valuationLabels[value] }),
+        )}
+        value={metric}
+        onChange={setMetric}
+      />
       <View style={styles.ranges}>
         {RANGES.map((range) => (
           <Button

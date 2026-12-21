@@ -3,7 +3,31 @@ const DAYS_PER_WEEK = 7;
 const MAX_OCCURRENCES = 10000;
 import { type Ledger, type BillRecord } from "./model.js";
 import { recurringRuleSchema, type RecurringRule } from "./planning-model.js";
-import { addDays, calendarDate, cycleRange, isValidDate } from "./periods.js";
+import {
+  addDays,
+  calendarDate,
+  cycleRange,
+  cycleMonthForDate,
+  isValidDate,
+} from "./periods.js";
+/** Include the last cycle even when the user has only just started recording. */
+export function ledgerPeriods(
+  ledger: Ledger,
+  current: string,
+  selected: string,
+) {
+  const startDay = ledger.preferences?.cycleStartDay ?? 1;
+  const previous = cycleMonthForDate(
+    addDays(cycleRange(current, startDay).start, -1),
+    startDay,
+  );
+  const periods = new Set([current, previous]);
+  if (selected) periods.add(selected);
+  for (const record of ledger.records)
+    periods.add(cycleMonthForDate(record.date, startDay));
+  return [...periods].sort().reverse();
+}
+
 export function periodRecords(ledger: Ledger, month: string): BillRecord[] {
   const range = cycleRange(month, ledger.preferences?.cycleStartDay ?? 1);
   return ledger.records.filter(

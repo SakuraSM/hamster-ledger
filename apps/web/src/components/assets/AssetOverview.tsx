@@ -1,7 +1,7 @@
 import { AtlasSpark } from "./AtlasSpark";
 import { AssetAllocation } from "./AssetAllocation";
 import { Button, Checkbox, TextInput, UnstyledButton } from "@mantine/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   accountActiveAt,
   projectAccountBalance,
@@ -71,6 +71,7 @@ export function AssetOverview({
   onDate,
   onOpenDate,
 }: AssetOverviewProps): React.JSX.Element {
+  const [showAllocation, setShowAllocation] = useState(false);
   const accountsRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -162,11 +163,28 @@ export function AssetOverview({
             />
           )}
         </div>
-        <AssetAllocation
-          totals={totals}
-          hidden={isHidden}
-          onAccount={onSelect}
-        />
+        <button
+          type="button"
+          className="asset-breakdown-toggle"
+          aria-expanded={showAllocation}
+          aria-controls="asset-breakdown"
+          onClick={() => setShowAllocation(!showAllocation)}
+        >
+          <Icons.Chart size={19} />
+          {showAllocation ? "收起资产分析" : "资产分析"}
+          <Icons.Caret size={16} />
+        </button>
+        <div
+          id="asset-breakdown"
+          className="asset-breakdown"
+          data-expanded={showAllocation}
+        >
+          <AssetAllocation
+            totals={totals}
+            hidden={isHidden}
+            onAccount={onSelect}
+          />
+        </div>
       </div>
       <div ref={accountsRef} tabIndex={-1} className="asset-accounts-focus">
         {!ledger.accounts.length ? (
@@ -191,38 +209,50 @@ export function AssetOverview({
           </div>
         ) : (
           <>
-            <TextInput
-              className="asset-search"
-              label="查找账户"
-              placeholder="账户名称、类型或别名"
-              value={search}
-              onChange={(event) => onSearch(event.currentTarget.value)}
-            />
+            <div className="account-toolbar">
+              <TextInput
+                leftSection={<Icons.Search size={18} />}
+                className="asset-search"
+                label="查找账户"
+                placeholder="名称、类型或别名"
+                value={search}
+                onChange={(event) => onSearch(event.currentTarget.value)}
+              />
+              <Button
+                className="primary-button"
+                onClick={onTransfer}
+                leftSection={<Icons.Transfer size={18} />}
+              >
+                账户间转账
+              </Button>
+            </div>
             {search && !displayed.length ? (
               <p role="status">没有匹配的账户。</p>
             ) : null}
-            <div className="asset-groups">
-              <AccountGroup
-                title="资产账户"
-                accounts={displayed.filter(
-                  (item) => item.account.kind === "asset",
-                )}
-                allAccounts={ledger.accounts}
-                changes={comparison.accountChanges}
-                isHidden={isHidden}
-                onSelect={onSelect}
-              />
-              <AccountGroup
-                title="负债账户"
-                accounts={displayed.filter(
-                  (item) => item.account.kind === "liability",
-                )}
-                allAccounts={ledger.accounts}
-                changes={comparison.accountChanges}
-                isHidden={isHidden}
-                onSelect={onSelect}
-              />
-            </div>
+            {displayed.length > 0 && (
+              <div className="asset-groups">
+                <AccountGroup
+                  title="资产账户"
+                  accounts={displayed.filter(
+                    (item) => item.account.kind === "asset",
+                  )}
+                  allAccounts={ledger.accounts}
+                  changes={comparison.accountChanges}
+                  isHidden={isHidden}
+                  onSelect={onSelect}
+                />
+                <AccountGroup
+                  title="负债账户"
+                  accounts={displayed.filter(
+                    (item) => item.account.kind === "liability",
+                  )}
+                  allAccounts={ledger.accounts}
+                  changes={comparison.accountChanges}
+                  isHidden={isHidden}
+                  onSelect={onSelect}
+                />
+              </div>
+            )}
             <Checkbox
               label="显示已归档账户"
               className="checkbox-label asset-archived-toggle"
@@ -245,9 +275,6 @@ export function AssetOverview({
       ) : null}
       {ledger.accounts.length ? (
         <div className="asset-primary-actions">
-          <Button className="primary-button" onClick={onTransfer}>
-            账户间转账
-          </Button>
           <Button
             variant="subtle"
             aria-expanded={showTrend}

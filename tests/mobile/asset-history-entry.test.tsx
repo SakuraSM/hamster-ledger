@@ -5,6 +5,19 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createDemoLedger } from "@hamster-ledger/fixtures";
 import { AccountRecordList } from "../../apps/mobile/src/screens/AccountRecordList";
 vi.mock("react-native", () => ({
+  Pressable: ({
+    children,
+    onPress,
+    accessibilityState,
+  }: {
+    children: ReactNode;
+    onPress?: () => void;
+    accessibilityState?: { selected: boolean };
+  }) => (
+    <button onClick={onPress} aria-pressed={accessibilityState?.selected}>
+      {children}
+    </button>
+  ),
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   StyleSheet: {
     create: <Styles,>(styles: Styles): Styles => styles,

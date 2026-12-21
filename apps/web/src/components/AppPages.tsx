@@ -124,6 +124,9 @@ export function AppPages(props: Props): React.JSX.Element {
         onReview={() => onNavigate("review")}
         onImport={() => onNavigate("import")}
         onLater={() => onNavigate("overview")}
+        onNavigate={onNavigate}
+        onSelect={onSelect}
+        onAdd={() => onAdd()}
       />
     ),
     overview: () => (
@@ -152,6 +155,7 @@ export function AppPages(props: Props): React.JSX.Element {
         key={mode}
         controller={controller}
         records={transactionRecords}
+        month={recordMonth}
         onClearPeriod={() => onRecordMonth("")}
         filter={filter}
         accounts={ledger.accounts}

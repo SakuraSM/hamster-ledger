@@ -3,11 +3,17 @@ import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ReportDateControls } from "../../apps/mobile/src/ui/ReportDateControls";
+vi.mock("../../apps/mobile/src/ui/FormSheet", () => ({
+  FormSheet: ({ children }: { children: ReactNode }) => (
+    <section>{children}</section>
+  ),
+}));
 vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   StyleSheet: { create: <Styles,>(styles: Styles): Styles => styles },
 }));
 vi.mock("react-native-paper", () => ({
+  useTheme: () => ({ colors: {} }),
   Text: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Button: ({
     children,

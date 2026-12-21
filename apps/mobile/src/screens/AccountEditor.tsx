@@ -1,6 +1,8 @@
+import { LabeledField } from "../ui/LabeledField";
+import { Panel, Segments } from "../ui/Panel";
 import { AccountIconPicker } from "./AccountIconPicker";
 import { useRef, useState } from "react";
-import { Button, TextInput, Text } from "react-native-paper";
+import { Button, Text } from "react-native-paper";
 import {
   CURRENCIES,
   CURRENCY_DIGITS,
@@ -163,21 +165,26 @@ export function AccountEditor({
       title={account ? "编辑账户" : "添加账户"}
       onClose={onClose}
       hasUnsavedChanges={hasUnsavedChanges}
+      footer={
+        <>
+          <ErrorMessage message={error} />
+          <Button
+            mode="contained"
+            loading={controller.isSaving}
+            disabled={controller.isSaving}
+            contentStyle={{ minHeight: 48 }}
+            onPress={() => void save()}
+          >
+            保存账户
+          </Button>
+        </>
+      }
     >
-      <AccountIconPicker value={icon} onChange={setIcon} />
-      <TextInput
-        accessibilityLabel="账户名称"
-        mode="outlined"
-        label="账户名称"
-        value={name}
-        onChangeText={setName}
-        maxLength={60}
-      />
-      <ChoiceField
+      <Segments
         label="账户性质"
         value={kind}
         disabled={Boolean(account)}
-        options={[
+        items={[
           { value: "asset", label: "资产账户" },
           { value: "liability", label: "负债账户" },
         ]}
@@ -187,93 +194,111 @@ export function AccountEditor({
           setType(next === "asset" ? "银行卡" : "信用卡");
         }}
       />
-      <ChoiceField
-        label="账户类别"
-        value={type}
-        options={(kind === "asset" ? ASSET_TYPES : LIABILITY_TYPES).map(
-          (value) => ({ value, label: value }),
-        )}
-        onChange={(value) => setType(value as AssetAccount["type"])}
-      />
-      <ChoiceField
-        label="账户币种"
-        value={currency}
-        disabled={Boolean(account)}
-        options={CURRENCIES.map((value) => ({ value, label: value }))}
-        onChange={(value) => setCurrency(value as Currency)}
-      />
+      <Panel>
+        <AccountIconPicker type={type} value={icon} onChange={setIcon} />
+        <LabeledField
+          placeholder="如工资卡、日常钱包"
+          accessibilityLabel="账户名称"
+          mode="outlined"
+          label="账户名称"
+          value={name}
+          onChangeText={setName}
+          maxLength={60}
+        />
+        <ChoiceField
+          label="账户类别"
+          value={type}
+          options={(kind === "asset" ? ASSET_TYPES : LIABILITY_TYPES).map(
+            (value) => ({ value, label: value }),
+          )}
+          onChange={(value) => setType(value as AssetAccount["type"])}
+        />
+        <ChoiceField
+          label="账户币种"
+          value={currency}
+          disabled={Boolean(account)}
+          options={CURRENCIES.map((value) => ({ value, label: value }))}
+          onChange={(value) => setCurrency(value as Currency)}
+        />
+      </Panel>
       {type === "信用卡" ? (
-        <>
-          <TextInput
+        <Panel title="信用卡账单">
+          <LabeledField
+            mode="outlined"
             label={`信用额度（${currency}）`}
             value={creditLimit}
             onChangeText={setCreditLimit}
             keyboardType="decimal-pad"
           />
-          <TextInput
+          <LabeledField
+            mode="outlined"
             label="账单日（1–31）"
             value={statementDay}
             onChangeText={setStatementDay}
             keyboardType="number-pad"
           />
-          <TextInput
+          <LabeledField
+            mode="outlined"
             label="还款日（1–31）"
             value={paymentDay}
             onChangeText={setPaymentDay}
             keyboardType="number-pad"
           />
-        </>
+        </Panel>
       ) : null}
-      <Text variant="titleMedium">设定余额基准</Text>
-      <TextInput
-        accessibilityLabel={
-          kind === "asset"
-            ? `基准余额（${currency}）`
-            : `基准负债（${currency}）`
-        }
-        mode="outlined"
-        label={
-          kind === "asset"
-            ? `基准余额（${currency}）`
-            : `基准负债（${currency}）`
-        }
-        value={balance}
-        keyboardType="decimal-pad"
-        onChangeText={setBalance}
-      />
-      <DateField
-        label="余额确认时间"
-        value={balanceAt}
-        onChange={setBalanceAt}
-        withTime
-      />
-      <Text>
-        只计算余额确认时间之后已确认的关联流水。校准后会保留原来的余额记录。
-      </Text>
-      <TextInput
-        accessibilityLabel="账单账户别名（逗号分隔）"
-        mode="outlined"
-        label="账单账户别名（逗号分隔）"
-        value={aliases}
-        onChangeText={setAliases}
-      />
-      <TextInput
-        accessibilityLabel="校准说明"
-        mode="outlined"
-        label="校准说明"
-        value={note}
-        onChangeText={setNote}
-      />
-      <ErrorMessage message={error} />
-      <Button
-        mode="contained"
-        loading={controller.isSaving}
-        disabled={controller.isSaving}
-        contentStyle={{ minHeight: 48 }}
-        onPress={() => void save()}
-      >
-        保存账户
-      </Button>
+      <Panel title="余额基准">
+        <LabeledField
+          accessibilityLabel={
+            kind === "asset"
+              ? `基准余额（${currency}）`
+              : `基准负债（${currency}）`
+          }
+          mode="outlined"
+          label={
+            kind === "asset"
+              ? `基准余额（${currency}）`
+              : `基准负债（${currency}）`
+          }
+          value={balance}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          error={Boolean(error && !balance.trim())}
+          onChangeText={(value) => {
+            setBalance(value);
+            setError("");
+          }}
+        />
+        {error && !balance.trim() && (
+          <Text variant="bodySmall" accessibilityLiveRegion="polite">
+            请填写余额，没有余额可填 0。
+          </Text>
+        )}
+        <DateField
+          label="余额确认时间"
+          value={balanceAt}
+          onChange={setBalanceAt}
+          withTime
+        />
+        <Text variant="bodySmall">
+          只计算余额确认时间之后已确认的关联流水。校准后会保留原来的余额记录。
+        </Text>
+      </Panel>
+      <Panel title="账户识别与备注">
+        <LabeledField
+          accessibilityLabel="账单账户别名（逗号分隔）"
+          mode="outlined"
+          label="账单账户别名（逗号分隔）"
+          value={aliases}
+          onChangeText={setAliases}
+        />
+        <LabeledField
+          accessibilityLabel="校准说明"
+          mode="outlined"
+          label="校准说明"
+          value={note}
+          onChangeText={setNote}
+        />
+      </Panel>
     </FormSheet>
   );
 }

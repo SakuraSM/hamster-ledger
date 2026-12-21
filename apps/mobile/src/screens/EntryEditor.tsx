@@ -23,6 +23,7 @@ export function EntryEditor(
       date={props.date}
       bookId={props.bookId}
       initialDraft={advanced}
+      onReload={props.onReload}
       onSave={props.onCommit}
       onClose={props.onClose}
     />

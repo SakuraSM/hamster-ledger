@@ -24,20 +24,20 @@ export function AssetSpark({
       accessibilityLabel="展开本月净资产走势"
       style={{ minHeight: MIN_TOUCH_TARGET, alignItems: "flex-end" }}
     >
+      <Svg width={98} height={30} viewBox="0 0 100 38">
+        <Path
+          d={path}
+          fill="none"
+          stroke={onDark ? "#ffbc8c" : theme.colors.primary}
+          strokeWidth={2.2}
+        />
+      </Svg>
       <Text
         variant="labelSmall"
         style={onDark ? { color: "rgba(255,255,255,0.72)" } : undefined}
       >
         本月走势
       </Text>
-      <Svg width={82} height={30} viewBox="0 0 100 38">
-        <Path
-          d={path}
-          fill="none"
-          stroke={onDark ? "#F2B892" : theme.colors.primary}
-          strokeWidth={2.2}
-        />
-      </Svg>
     </Pressable>
   ) : null;
 }

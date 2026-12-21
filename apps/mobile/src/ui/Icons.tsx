@@ -1,4 +1,6 @@
 import {
+  GraduationCapIcon,
+  AirplaneIcon,
   ForkKnifeIcon,
   TrainIcon,
   ShoppingCartIcon,
@@ -69,6 +71,8 @@ import { QuestionIcon as Question } from "phosphor-react-native";
 import type { Icon, IconWeight } from "phosphor-react-native";
 const ICONS: Record<string, Icon> = {
   "atlas-food": ForkKnifeIcon,
+  "atlas-travel": AirplaneIcon,
+  "atlas-learning": GraduationCapIcon,
   "atlas-transit": TrainIcon,
   "atlas-cart": ShoppingCartIcon,
   "atlas-work": BriefcaseIcon,

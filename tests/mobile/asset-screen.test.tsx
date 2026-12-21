@@ -21,6 +21,9 @@ vi.mock("../../apps/mobile/src/ui/AssetSpark", () => ({
 vi.mock("../../apps/mobile/src/ui/AtlasBand", () => ({
   AtlasBand: () => null,
 }));
+vi.mock("../../apps/mobile/src/screens/account-glyphs", () => ({
+  accountGlyphs: { bank: () => null },
+}));
 vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,

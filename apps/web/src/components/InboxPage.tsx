@@ -9,6 +9,7 @@ import {
   type Ledger,
 } from "@hamster-ledger/core";
 import { Icons } from "./Icons";
+import { DailyActivity, type DailyActions } from "./DailyActivity";
 
 export interface InboxPageProps {
   ledger: Ledger;
@@ -17,6 +18,7 @@ export interface InboxPageProps {
   onAi: () => void;
   onImport: () => void;
   onLater: () => void;
+  dailyActions?: DailyActions;
 }
 
 export function InboxPage({
@@ -26,6 +28,7 @@ export function InboxPage({
   onAi,
   onImport,
   onLater,
+  dailyActions,
 }: InboxPageProps): React.JSX.Element {
   const drafts = (ledger.aiDrafts ?? []).filter(
     (draft) => draft.state === "pending",
@@ -48,19 +51,75 @@ export function InboxPage({
       : record
         ? signedMoney(record)
         : "";
-  const summary = summarize(periodRecords(ledger, month));
+  const records = periodRecords(ledger, month);
+  const summary = summarize(records);
+  const display = (value: number) => (isHidden ? "••••" : "¥" + money(value));
   const pendingCount = drafts.length + reviewCount;
   const canReview = Boolean(draft || record || reviewCount);
   return (
     <section className="inbox-workspace" aria-labelledby="inbox-title">
+      <div className="daily-balance">
+        <div className="daily-period">
+          <span>
+            <Icons.Calendar size={18} />
+            {month.replace("-", " 年 ")} 月
+          </span>
+          <button type="button" onClick={onLater}>
+            收支总览 <Icons.Caret size={15} />
+          </button>
+        </div>
+        <div className="daily-metrics">
+          <div>
+            <span>净支出</span>
+            <strong>{display(summary.expense)}</strong>
+          </div>
+          <div>
+            <span>收入</span>
+            <strong>{display(summary.income)}</strong>
+          </div>
+          <div>
+            <span>结余</span>
+            <strong>{display(summary.net)}</strong>
+          </div>
+        </div>
+      </div>
+      {dailyActions && (
+        <nav className="daily-shortcuts" aria-label="常用功能">
+          <button type="button" onClick={onImport}>
+            <Icons.Upload size={23} />
+            导入账单
+          </button>
+          <button
+            type="button"
+            onClick={() => dailyActions.onNavigate("calendar")}
+          >
+            <Icons.Calendar size={23} />
+            账单日历
+          </button>
+          <button
+            type="button"
+            onClick={() => dailyActions.onNavigate("budgets")}
+          >
+            <Icons.Budget size={23} />
+            预算管理
+          </button>
+          <button
+            type="button"
+            onClick={() => dailyActions.onNavigate("reports")}
+          >
+            <Icons.Chart size={23} />
+            收支报表
+          </button>
+        </nav>
+      )}
       <div className="inbox-main">
         <header className="inbox-heading">
           <div>
             <h1 id="inbox-title">待处理</h1>
-            <p>核对后才会入账</p>
+            {canReview && <p>核对后才会入账</p>}
           </div>
           <strong aria-label={`${pendingCount} 项待处理`}>
-            {String(pendingCount).padStart(2, "0")}
+            {pendingCount} 项
           </strong>
         </header>
         <div className="inbox-filters" aria-label="待处理入口">
@@ -111,12 +170,12 @@ export function InboxPage({
           </div>
         ) : (
           <div className="inbox-empty">
-            <Icons.Check size={32} />
-            <h2>暂时没有待处理账单</h2>
-            <p>导入账单或添加凭证后，可以在这里核对。</p>
+            <Icons.Check size={26} />
+            <h2>暂无待核对账单</h2>
+            <p>导入的疑似重复账单和未确认草稿会显示在这里。</p>
           </div>
         )}
-        {canReview ? (
+        {canReview && (
           <button
             type="button"
             className="primary-button inbox-primary"
@@ -124,37 +183,11 @@ export function InboxPage({
           >
             {draft ? "核对并入账" : "核对这笔账单"}
           </button>
-        ) : (
-          <button
-            type="button"
-            className="primary-button inbox-primary"
-            onClick={onImport}
-          >
-            导入账单
-          </button>
         )}
-        {canReview ? (
-          <button type="button" className="inbox-later" onClick={onLater}>
-            查看总览
-          </button>
-        ) : null}
       </div>
-      <aside className="inbox-context" aria-label="本期收支依据">
-        <p className="inbox-context-eyebrow">{month} · 已确认账单</p>
-        <h2>每次确认，都有依据。</h2>
-        <small>本期支出</small>
-        <strong>{isHidden ? "••••" : `¥${money(summary.expense)}`}</strong>
-        <div>
-          <span>本期收入</span>
-          <b>{isHidden ? "••••" : `¥${money(summary.income)}`}</b>
-        </div>
-        <p className="inbox-context-note">
-          待核对的记录不会计入收支；转账和还款不计为消费。
-        </p>
-        <button type="button" onClick={onImport}>
-          <Icons.Upload size={18} /> 导入账单
-        </button>
-      </aside>
+      {dailyActions && (
+        <DailyActivity records={records} hidden={isHidden} {...dailyActions} />
+      )}
     </section>
   );
 }

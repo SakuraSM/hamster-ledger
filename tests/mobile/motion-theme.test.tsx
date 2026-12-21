@@ -16,6 +16,7 @@ vi.mock("react-native-paper", async () => {
   return {
     MD3LightTheme: {
       colors: {},
+      fonts: {},
       animation: { scale: 1 },
       dark: false,
       version: 3,
@@ -23,6 +24,7 @@ vi.mock("react-native-paper", async () => {
     },
     MD3DarkTheme: {
       colors: {},
+      fonts: {},
       animation: { scale: 1 },
       dark: true,
       version: 3,
